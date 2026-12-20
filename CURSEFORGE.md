@@ -1,0 +1,51 @@
+# Scorched Guns x Goety Compat
+
+A small compatibility add-on that lets Goety's ranged servants use Scorched Guns firearms.
+
+## Features
+
+- Hold a Scorched Guns firearm in your main hand and right-click a ranged Goety servant to equip it. Magazine guns, projectile guns and beam guns are supported; energy guns, air guns and Osborne-slug guns are not.
+- Servants keep Goety's original approach, strafing and back-away movement while using gun rate, bursts and reload timers. Empty magazines reload automatically.
+- Most guns fire a short burst then pause; BURST guns use their own burst settings.
+- Player-owned Goety servants take reduced gun damage: 50% for regular servants and 80% for powerful servants by default. Values are configurable.
+- Friendly-fire protection keeps owners and allied servants safe from servant gunshots, beams and shock chain lightning.
+- With GeckoLib installed, GeckoLib armor renders on standard illager servant models.
+- Switch a servant back to a bow, crossbow or sword to restore its normal behavior. Guns are returned when the servant dies.
+
+## Requirements
+
+- Minecraft 1.21.1
+- NeoForge 21.1.x
+- Scorched Guns
+- Goety
+- GeckoLib (optional, for Geo armor rendering)
+- License: GNU GPL 3.0
+
+Config: config/scguns_goety_compat-common.toml
+
+---
+
+# 赤焦枪械 x 诡厄巫法 兼容
+
+让诡厄巫法的远程仆从使用赤焦枪械的小型联动模组。
+
+## 功能
+
+- 主手拿赤焦枪械，右键自己的远程 Goety 仆从即可装备。支持弹匣枪、弹道枪与光束枪；能量枪、空气枪与使用奥斯本弹的枪械不支持。
+- 仆从保留 Goety 原有的接近、侧移和后退走位，并使用枪械的射速、点射和换弹节奏。弹匣打空后自动换弹。
+- 多数枪械会短点射后停顿；BURST 枪械沿用自身的点射设置。
+- 玩家拥有的 Goety 仆从获得枪械伤害减免：普通仆从 50%，强力仆从 80%，数值可配置。
+- 友军保护：仆从的枪械、光束与电击连锁不会伤到主人和同主盟友。
+- 安装 GeckoLib 后，标准灾厄仆从模型可正常渲染 GeckoLib 护甲。
+- 给仆从换回弓、弩或剑，就会恢复原来的行为；仆从死亡时枪械会掉落返还。
+
+## 环境
+
+- Minecraft 1.21.1
+- NeoForge 21.1.x
+- Scorched Guns
+- Goety
+- GeckoLib（可选，用于护甲渲染）
+- 许可证：GNU GPL 3.0
+
+配置文件：config/scguns_goety_compat-common.toml

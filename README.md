@@ -1,0 +1,153 @@
+# Scorched Guns × Goety Compat (`scguns_goety_compat`)
+
+Minecraft 1.21.1 / NeoForge 21.1.x 的 Scorched Guns 与 Goety（诡厄巫法）联动附加模组。
+
+## 1.1.0 新增：远程仆从用枪
+
+玩家可以把 **Scorched Guns 枪械**交给自己的远程类仆从。仆从**保留 Goety 原有远程 goal 的走位/侧移/后退行为**，但**装填与点射/连发循环是本模组自己写的**：每次开火是 3–8 发的短点射 + 停顿，打空后真实装填，而不是套用 Goety 的弓/弩蓄力节奏或 scguns 的 GunAttackGoal 枪手 AI。
+
+### 怎么给
+
+- 主人**主手拿枪械右键**自己的远程仆从（副手别拿魔杖）。
+- 按 Goety 原本的换装规则：旧主手武器掉落（如果旧武器本来保证掉落），枪在仆从死亡时**必定掉落返还**；创造模式不消耗枪。
+- 按 Goety 原本的方式给回弓/弩/剑等，仆从就恢复原来的武器行为，旧枪掉回。
+- 目前只接受**弹道/弹匣枪与光束枪**；能量枪（FE）和空气枪（需要玩家气源）会被拒绝并提示（scguns 的怪物开枪管线没有给生物充 FE/气源）。
+- **点射（2026-12-19 新增）**：
+  - 非 BURST 模式（全自动/自动光束/半自动/半自动光束/普通光束/脉冲）：每次点射 **随机 3–8 发**，每发间隔仍用 `MobGunFire.fireInterval`（枪 rate、速射附魔/配件、`mobFireRateMultiplier` 生效）；最后一发的正常冷却跑完后，再 **随机停顿 10–20 tick（均值 15）**（`BURST_PAUSE_MIN/MAX`，每轮独立取值）再开始下一轮 3–8 发。全自动不再按住扳机无限泼水。**两轮之间的间隔 = fireInterval + 随机停顿**，低射速半自动也能吃到停顿。
+  - **BURST / BEAM_BURST 枪械**（`fireMode == scguns:burst`）使用枪自己配置的 `burstAmount` 与 `burstCooldown`：例如 inquisitor 3 发/15 tick、super_shotgun 2 发/6 tick、micina 2 发/9 tick、kalaskah 3 发/5 tick；若配置为 0 则回退到 3–8 发 / 10–20 tick。**BURST 枪的总间隔 = fireInterval + 配置 `burstCooldown` + 随机额外 10–20 tick**（`BURST_EXTRA_MIN/MAX`；额外值最低 10 tick）。
+  - 弹匣在点射中途打空：先按 `reloadTimer` 装填，装填完重新 10 tick 瞄准，**继续打完本轮剩余发数**（不会把一整轮吞掉）；打完后才进入随机停顿/配置冷却停顿。新目标 / goal 重启会重新开始一轮点射。
+- 弹匣打空后会按枪的 `reloadTimer` 暂停射击并装填，补满到枪的（配件修正后）弹匣容量后继续；枪本身不会被怪物开枪流程磨损。
+- 射击与装填有 10 tick 的瞄准门槛；入战、换弹后都需要重新瞄准。射速用 `MobGunFire.fireInterval`（枪的 rate、射速附魔/配件、`mobFireRateMultiplier` 都生效）。
+- 瞄准/点射/走位停步**不再要求每 tick 都有 `hasLineOfSight`**：只需目标存活、在 `fireRange` 内。之前一个看不见的 tick 就把 10 tick 瞄准清零、`seeTime` 归零并触发原版“向目标靠近”走位，实际表现是一枪后冲到敌人脸上、再也不开火。现在走位只按距离（到半径就停/侧移/后退），偶尔丢失视线不会重置瞄准，也不会冲脸；目标超出 `fireRange` 才重置瞄准。`seeTime` 仍记录用于日志/原版节奏参考。
+
+### 默认支持哪些仆从
+
+由实体类型标签 `#scguns_goety_compat:gun_servants` 控制，默认：
+
+`goety:skeleton_servant`、`goety:stray_servant`、`goety:rattled_servant`、`goety:mossy_skeleton_servant`、`goety:wither_skeleton_servant`、`goety:sunken_skeleton_servant`、`goety:skeleton_pillager`、`goety:pillager_servant`
+
+用数据包改这个标签即可增减。`rogueguard`/`imperial_guard` 没放进去（Goety `canHaveWeapon=false` 且渲染器没有手持物品层）；`vanguard`（近战）、`drowned`/`frozen_zombie`（三叉戟/雪球专属目标）未默认启用，避免改掉它们的原行为。Drowned/Frozen 即使加到标签里也会按普通骷髅的弓行为走，不建议。
+
+### 保留的走位行为（按 Goety 3.2.3 原 goal 复刻）
+
+| 仆从 | 走位来源 | 保留的行为 |
+|---|---|---|
+| 骷髅/流浪者/Rattled/苔藓/凋灵骷髅 | `CreatureBowAttackGoal` | 15 格内靠近；稳定后停步/侧移；弓持握的姿态 |
+| SunkenSkeletonServant | `CreatureCrossbowAttackGoal` | 13 格接近；路径点延迟；弩持握/装填姿态 |
+| SkeletonPillagerServant / AbstractSkeletonPillager | `CreatureCrossbowAttackGoal` | 8 格接近；同上；弩持握/装填姿态 |
+| PillagerServant | `BackawayCrossbowGoal` | 8 格接近；14 格内后退/侧移；弩持握/装填姿态（装填时后退更慢） |
+
+**只有走位/停步/侧移/后退沿用原 goal**；弓/弩的 20 tick 拉弓、20–40 tick 延迟、`performRangedAttack` 都已经移除。攻击由 `ServantGunAttackGoal` 自己的循环负责：10 tick 瞄准 → 到 `fireRange`（原走位半径与枪的 `idealAttackRange` 取大）→ 按枪的射速一发接一发 → 弹匣空 → 按枪的 `reloadTimer` 装填 → 继续。没有用 scguns 的 `GunAttackGoal`（无点射档案、掩体、拉远、64 格跟随）。`stop()` 时仍按原 goal 的差异：弓骷髅不清 target，弩/掠夺者清 target；但死亡/受保护目标对所有类型都会清。
+
+### 动画
+
+- 骷髅类：`SkeletonModel` 的 gun 被当作弓 → 使用原有的 `BOW_AND_ARROW` 持握/瞄准姿态（不再做近战挥臂）。
+- 骷髅类装填时也借用弩的 `CROSSBOW_CHARGE` 动画（通过临时 `startUsingItem` 驱动 `animateCrossbowCharge`，装填结束/目标死亡/换枪都会 `stopUsingItem` 复位），装填完切回 `BOW_AND_ARROW`。
+- Sunken / SkeletonPillager：`SunkenSkeletonModel` / `SkeletonVillagerModel` 的 gun 被当作弩 → 进攻时 `CROSSBOW_HOLD`；装填时由 `setChargingCrossbow(true)` 驱动原有的 `CROSSBOW_CHARGE` 动画。
+- PillagerServant：`getArmPose()` 在持枪时返回 `CROSSBOW_HOLD` / `CROSSBOW_CHARGE`（装填）——同样是 Goety/原版弩动画。
+- **左撇子变种修复**：Minecraft 的 `Mob.finalizeSpawn` 会给所有生物 5% 概率 `setLeftHanded(true)`（`getMainArm()==LEFT`），Goety 的随从也一样。骷髅类的 `SkeletonModel` / `SunkenSkeletonModel` / `SkeletonVillagerModel` 本身区分左右手（我们的 armPose 也按 `getMainArm()` 放在 `leftArmPose`/`rightArmPose`）；但 **`IllagerServantModel` 的 `CROSSBOW_HOLD`/`CROSSBOW_CHARGE` 硬编码 `rightHanded=true`**——左撇子 PillagerServant 的枪在左手，手臂却按右手姿势摆，所以看起来很怪。新增 `IllagerServantModelMixin`（setupAnim TAIL）：仅对“左撇子 + 持枪 + 战斗/装填”的仆从，用 `AnimationUtils.animateCrossbowHold/Charge(RightArm, LeftArm, ..., false)` 重新套用镜像姿势；右手、空闲、非枪物品保持不变。
+- **战斗时保持持枪姿态，空闲时不播放**：之前只要状态变化（goal stop / Goety 近战 goal 的 `stop()` 清 aggressive / 目标切换 / 装填结束等）把 aggressive 清掉，`getArmPose`/`prepareMobModel` 就会退回 `NEUTRAL`/`EMPTY` 空闲动画。现在 `ServantGunAttackGoal.tick()` 每 tick 重新 `setAggressive(true)`（防止别的 goal 的 `stop()` 把战斗标志清掉），战斗中的姿态稳定为：骷髅 `BOW_AND_ARROW`（装填 `CROSSBOW_CHARGE`）；Sunken/SkeletonPillager `CROSSBOW_HOLD`（装填 `CROSSBOW_CHARGE`）；Pillager `CROSSBOW_HOLD`/`CROSSBOW_CHARGE`。**空闲（goal 停止、`isAggressive()` 为 false 且没有在装填/use item）时不显示持枪姿态**，恢复 Goety 的空闲 `NEUTRAL`/`EMPTY`；放下枪/换回普通武器也同样恢复原逻辑。
+- 这些是客户端 mixin（只在检测到 Goety 时应用），枪模型本身照旧由 scguns 的 BEWLR 渲染。
+
+### GeckoLib 护甲（PillagerServant 等使用 Goety 分层护甲层的仆从）
+
+- 骷髅类/Sunken/SkeletonPillager 用原版 `HumanoidArmorLayer`，GeckoLib 4.9.6 自己的 `HumanoidArmorLayerMixin` 会走 `InternalUtil.tryRenderGeoArmorPiece`，能渲染 Geo 护甲。
+- **PillagerServant / EvokerServant**（使用标准 `IllagerServantModel`）用的是 Goety 自己的 `HierarchicalArmorLayer`，不是原版 `HumanoidArmorLayer`，所以 GeckoLib 的 mixin 进不来；Geo 护甲（Scorched Guns 的 Adrien/Ridgetop 等）会被跳过/走错模型。
+- **仅对标准 `IllagerServantModel` 类型渲染 Geo 护甲**（PillagerServant、EvokerServant）。Enchanter（附魔师）、Cryologer、Crusher、Geomancer、Iceologer、Mountaineer 等使用 `EnchanterModel`/`CryologerModel` 等**特殊护甲位置/骨骼**的模型，Geo 护甲的骨骼绑定会错位，因此这些类型**不渲染 Geo 护甲**：Geo 槽位被隐藏（不显示错位模型，也不会退回紫黑块）；原版护甲仍走 Goety 自己的分层护甲正常渲染。
+- 新增客户端 mixin `HierarchicalArmorLayerMixin`（只在 Goety+GeckoLib 都存在时应用）：
+  - `render` HEAD：先判断 `renderer.getModel() instanceof IllagerServantModel`；不是（附魔师等特殊模型）则只把 Geo 槽位记为 hidden（`@Redirect` 返回 EMPTY，不渲染），跳过下面步骤。标准模型才对 HEAD/CHEST/LEGS/FEET 中每个 Geo 护甲，先把 Goety 模型**实际骨骼**的旋转和位置复制到 `defaultBipedModel/innerModel`，再按护甲使用的 GeckoLib 接口走对应渲染：
+    - **新接口**（`GeoRenderProvider` 非 DEFAULT，如 Scorched Guns 的 Adrien/Ridgetop）：调用 GeckoLib `InternalUtil.tryRenderGeoArmorPiece(...)`（用 Goety 的外层/内层 biped 模型作为 baseModel，partVisibility 用 Goety 的 `setModelSlotVisible`）。
+    - **旧接口**（`GeoRenderProvider` 为 DEFAULT、仍用 `IClientItemExtensions#getHumanoidArmorModel`，如 **Scorched Guns Extra** 的 `GeoArmorSetPartItem` 系列）：调 `ClientHooks.getArmorModel(entity, stack, slot, baseModel)` 取回已 `prepForRender` 的 `GeoArmorRenderer`，直接 `renderToBuffer(...)`。之前原分层渲染器拿到它会按 `HumanoidModel.head/body/arm.render()` 画默认模型 + 护甲材质层贴图（scgextra 没有这种贴图）→ **紫黑格**；现在直接走 Geo 渲染并让原路径跳过该槽位。
+    - **注意**：`IllagerServantModel` 是 `HierarchicalModel`，不是 `HumanoidModel`；它的 `copyPropertiesTo(IllagerServantModel)` 泛型重载对 `EntityModel` 版本是 no-op，所以从 `HierarchicalArmor` 的 `headPartArmors/bodyPartArmors/rightHandArmors/leftHandArmors/rightLegPartArmors/leftLegPartArmors` 取实际 `ModelPart`，把 `x/y/z` 与 `xRot/yRot/zRot` 复制到 biped baseModel 的 head/body/rightArm/leftArm/rightLeg/leftLeg。
+    - **位置也要复制**：Goety 原 `renderChestplate` 每次会把 `defaultBipedModel` 的 `rightArm/leftArm.x/y/z` 清零；GeoArmorRenderer 的公式是 `(x + 5, 2 - y)`，上一版只复制旋转、不复制位置，所以第二帧起手臂偏移变成 `(5, 2)` → **两只手臂落在胸甲正中心**。现在每帧从真实骨骼恢复 `x/y/z`（RightArm -5,2,0 / LeftArm 5,2,0），手臂回到肩膀；头部俯仰/歪头、持枪/装填手臂姿态、腿部走路也都跟随。
+    - **幼年体型修复**：`EntityModel.young` 的默认值是 **true**（只有 `LivingEntityRenderer` 会把主模型的 young 设成 `entity.isBaby()`，然后 `HumanoidModel.copyPropertiesTo` 再传给 vanilla 护甲 baseModel）。我们自建的 `defaultBipedModel/innerModel` 是裸 `HumanoidModel`，young 保持 true → `GeoArmorRenderer.applyBaseModel` 复制后 `scaleModelForBaby` 把所有 Geo 护甲按**幼年比例**缩放（0.5/0.75）。现在每帧先 `baseModel.young = renderer.getModel().young`（成年仆从为 false），Geo 护甲恢复正常体型。
+  - `@Redirect getItemBySlot`：用 `render` HEAD 记录的“本轮已由 Geo 渲染的槽位 bitmask”把对应槽位替换成 `ItemStack.EMPTY`，让原分层渲染路径跳过这些槽位，避免重复/错误模型；**原版护甲、旗帜头饰、以及未能识别为 Geo 的护甲保持原样**。
+  - `build.gradle` 加 `compileOnly libs/geckolib-neoforge-1.21.1-4.9.6.jar`（不会打进 jar）；Mixin 插件对 GeckoLib 做存在性判断，缺 GeckoLib 时不应用该 mixin。
+
+### 目标死亡 / 切换
+
+- 目标死亡或无效时该 goal 会立刻停止（不再因为旧导航路径未完成而继续占用 MOVE/LOOK），清理 current target、装填状态、using-item 与 `isChargingCrossbow`，让 Goety 的目标 goal 重新索敌；弓骷髅的 `stop()` 也会清掉已死亡/失效的 target。
+- **打一半不换目标**：
+  - **受击反击保留**：Goety 的 `ServantHurtByTargetGoal`（继承原版 `HurtByTargetGoal`）被别的怪打了可以切到攻击者——按玩家要求保留。之前的 `ServantHurtByTargetGoalMixin`/`TargetGoalAccessor` 已移除；边界锁敌里明确放行 `newTarget == mob.getLastHurtByMob()` 的受击换目标。
+  - **`LivingChangeTargetEvent` 边界锁敌（2026-12-20）**：实测日志里#4 曾从 `pillager#924` 无 stop/start 直接切到 `pillager#919`、从 `pillager#919` 在 `alive=true` 时直接切到 `pillager#915`（旧目标还活着）——不是被击 retaliate。每次开火改 AmmoCount → `LivingEquipmentChangeEvent` → scguns `GunnerMobSpawner.reassessWeaponGoal` + Goety 目标机制重新评估，新靠近的敌人会抢走 target。现在 `GoetyServantGuns.onLivingChangeTargetLock`（HIGHEST）在 `mob.setTarget(...)` 边界直接拦截：持枪仆从的当前目标仍存活、非受保护、同维度且在锁定范围内（≥32 格或枪 `idealAttackRange + 8`）时，非受击的 target 变更（别的目标或 null）会 `setCanceled(true)` 并写 `[GunAI] lockTarget old=... blockedNew=...`。**受击（newTarget == lastHurtByMob）直接放行**；旧目标死亡/移除/受保护/超出范围、换非枪，或 **主人命令**也放行。因此非受击的 nearest 重选、LoS 60 tick 丢失、枪状态触发的 target 清空都被挡住；被攻击时会正常反击；旧目标死后下一次 Goety 正常索敌照常。
+  - 主人命令 `Summoned.setPriorityTarget` 会在 `overrideSetTarget` 前先改 target（那时 priorityTarget 字段还没赋值），所以新增 `SummonedPriorityTargetMixin` 在该方法 HEAD/RETURN 设置 `OWNER_TARGET_COMMAND` ThreadLocal，让锁敌处理器放行主人指定的目标或清空命令；守卫模式（guarding）下 Goety 的 `IServant.servantTick` 清远目标也被放行。
+  - 锁敌只取消 target 变更，不改 goal 列表；不删除/重建 target goal。测试时可看日志里的 `lockTarget` 行确认拦截了哪些目标切换；如果目标一直在 32 格外跟随/丢失视线，锁会释放给正常索敌。
+- 换枪（手持物品真的换了）会重建 goal 并清掉旧的装填/蓄力状态；**单纯子弹数变化不会重建 goal**（见下）。
+
+### 射击后 AI 冻结的真正原因（2026-12-19 修复）
+
+- 开一枪后子弹数（`AmmoCount`）改变 → `LivingEntity.detectEquipmentUpdates()` 认为主手 ItemStack 变了 → 触发 `LivingEquipmentChangeEvent`；scguns 的 `GunnerMobSpawner.onLivingEquipmentChange` 因为它的 `hasGunAttackGoal()` 不认我们的 goal（故意的，我们不是 scguns 枪手 AI），会重新加一个 generic `GunAttackGoal`。
+- 旧版我们的 `onEquipmentChange` / `onEntityTick` 一看到这种“装备变化”就调用 `ensureServantGunGoal`，而它用 **`goalSelector.removeAllGoals(...)`** 删除旧 goal。`removeAllGoals` 只从集合删，**不调用 `WrappedGoal.stop()`** → 旧 WrappedGoal 的 `isRunning` 永远是 true，`GoalSelector.lockedFlags` 一直指向这个已删除的 goal；新 goal 同为 priority 0（`0 < 0` false）永远无法替换 → **所有 MOVE/LOOK goal 永久冻结**（目标 goal 还活着，所以 target 仍非空，日志里没有 stop/dropTarget，只是不再 tick 任何移动/射击 goal）。
+- 现在：
+  - 子弹数变化时**不再重建**已有 goal（只在没有我们的 goal 时 `ensure`；有 generic 时只移除 generic，保留运行中的 goal 及其 fireCooldown/reload 状态）。
+  - 需要删除运行中的 goal 时逐个用 `goalSelector.removeGoal(goal)`（内部会先 `WrappedGoal.stop()`），绝不再用 `removeAllGoals`。
+  - 首次装备/换枪/重载仍正确建立 goal；generic 只在 first ticks 被 scguns 重加时立即移除。
+额外保留的仆从保护：
+
+- 不会把主人或同主盟友当成目标（`isProtectedTarget`）。
+- `protect_owner_and_allies` 会取消**双向**友伤：仆从的子弹/光束打到主人或同主 `OwnableEntity`；以及主人/同主宠物/同主仆从打到玩家拥有的 Goety 仆从。反向取消发生在 `LivingEntity.hurt()` 设置 `lastHurtByMob` 之前，避免 `ServantHurtByTargetGoal` 把主人/盟友设为 target 后导致我们的枪 goal 拒战、目标永久残留的 AI 卡死。
+- **友方射弹不再“命中 0 伤害”**：新增 `FriendlyProjectileMixin`（`ProjectileEntity.getHitResult` HEAD 返回 null；`ProjectileEntity.onHit` HEAD 对 `ExtendedEntityRayTraceResult` 的友方目标直接 cancel）。对持枪 Goety 仆从的射弹，主人、同主宠物/同主仆从、以及仆从自己都会在**碰撞检测阶段**被跳过，子弹直接穿过而不是命中/消失；真正打中敌人或非友方目标仍走原伤害。`isFriendlyProjectileTarget` 复用 `isProtectedTarget`。光束（无射弹）本来只打目标，不受影响。
+- **电击弹（`scguns:shock_cell`）连锁不再打友方**（2026-12-19）：`arc_worker` / `lone_wonder` / `pulsar` / `teslock_rifle` 的 `LightningProjectileEntity` 原本 `findNextTarget` 在 10 格内随便选一个未命中 LivingEntity 连锁（最多 3 次、伤害 75%/次）。现在 scguns 新增 `GunAllyHelper.isFriendly(shooter, target)`，并用于 `findNextTarget`、`bounceToNextTarget`、以及该投射物的初始 `findEntitiesOnPath`/`findEntityOnPath`/`findCustomEntitiesOnPath`：
+  - 沿 `OwnableEntity#getOwner()` 追根 owner（Goety `Owned` 仆从、TamableAnimal 宠物、Viventrum 等），也反射兼容 Iron's Spells 的 `getSummoner`；
+  - 同 root owner / 同队（`isAlliedTo`，含 owner 队伍）/ Guard Villagers 的守卫友军规则 / 原本 Monster、TamableAnimal 的同类型友军规则 → 都不是连锁目标，也不会被电击弹直接命中；
+  - 玩家自己的 shock 弹不再连锁/直击自己的仆从、宠物、同主仆从和同队友军；Goety 仆从的 shock 弹也不再连锁主人、同主仆从/宠物；敌人之间的连锁照常。
+- 另外用 `LivingChangeTargetEvent` 拒绝把主人/同主盟友设为目标；每 tick 只清理残留的死目标/受保护 target 和 `lastHurtByMob`，**不删除/重建 target goal**（上一版删除再重建 `ServantHurtByTargetGoal` 会破坏目标死亡后的重新索敌，表现为“只能开一枪”）。
+- 不改变仆从的 `follow_range`（清掉 scguns 给持枪 PathfinderMob 加的 +64 范围 modifier）。
+
+### 奥斯本弹枪械禁用（2026-12-19）
+
+奥斯本弹（`scguns:osborne_slug`）枪械 —— `big_bore`（74）、`ultra_knight_hawk`（65）、`whizzbanger`（88）—— 对仆从/守卫这类 AI 射手伤害过高，现已**对 mob 射手全部禁用**（玩家正常使用不受影响）：
+
+- **scguns 本体**：
+  - `MobGunFire.isOsborneRound(stack)` 检查 `gun.getProjectile().getItem() == ModItems.OSBORNE_SLUG.get()`；
+  - `MobGunFire.fire(...)` 对奥斯本弹直接 `return false`（所有通过 MobGunFire 的 mob 枪手：Goety 仆从、Guard Villagers 守卫、掠夺者/maid 联动都不会开火）；
+  - `GunnerMobSpawner.reassessWeaponGoal` 不再给持有奥斯本弹枪械的 mob/守卫添加 `GunAttackGoal`/`GuardGunAttackGoal`；
+  - **Guard Villagers 联动**：`GuardVillagersCompat.isHoldingGun` 对奥斯本弹返回 false；`GuardGunAttackGoal.canUse` 排除；`GuardEquipmentMixin` 不让守卫拾取/替换成奥斯本弹枪械；守卫原战利品表本来就只含 longarm/fencer_carabine/musket/saketini/winnie/repeating_musket，不含奥斯本弹枪。
+- **Goety compat**：
+  - 玩家**主手拿奥斯本弹枪右键仆从会被拒绝**（新提示 `message.scguns_goety_compat.osborne_round_disabled`），与能量枪/空气枪同等处理；
+  - `isSupportedGun` 对奥斯本弹返回 false：即使通过命令把枪放进仆从主手，也不会建立/保留枪械 goal（`onEntityTick`/装备变化会移除旧的 `ServantGunAttackGoal` 和 scguns generic `GunAttackGoal`），不会尝试开火；换回普通枪恢复正常。
+
+### 配置 `config/scguns_goety_compat-common.toml`
+
+| 选项 | 默认 | 说明 |
+|---|---|---|
+| `bullet_resistance.servant_bullet_resistance` | `0.5` | 普通 Goety 仆从的子弹/光束减伤比例（0=不抗，0.5=减半，1=免疫） |
+| `bullet_resistance.powerful_servant_bullet_resistance` | `0.8` | `#goety:powerful_servants` 的减伤；0 表示沿用普通值 |
+| `bullet_resistance.only_player_owned` | `true` | 只对玩家拥有的仆从生效 |
+| `servant_guns.servant_guns_enabled` | `true` | 是否允许按标签给仆从发枪 |
+| `servant_guns.protect_owner_and_allies` | `true` | 取消仆从枪械伤害打到主人/同主盟友 |
+
+改完配置后重进世界/重启服务器；`/reload` 不一定重读 common config。
+
+## 1.0.0 原有功能：仆从子弹抗性
+
+Scorched Guns 自带的 `scguns:bullet_resistance` 属性（1.0 默认，`ProjectileEntity.onHitEntity` 和 `BeamWeaponHandler.calculateBeamDamage` 都会乘它）。
+本附加模组在 `EntityJoinLevelEvent` 给符合条件的 Goety 仆从挂一个临时 `AttributeModifier`：
+
+- `#goety:servants`：默认 0.5（减伤 50%）
+- `#goety:powerful_servants`：默认 0.8（减伤 80%）
+- 默认只对 `OwnableEntity.getOwner() instanceof Player` 的玩家仆从生效；敌对的死灵法师召唤物不吃加成
+- 属性乘区覆盖普通弹、特殊弹与光束；爆炸溅射不走这个乘区
+- 修改配置后重进世界/重启
+
+标签读取沿用 Goety 数据标签（没有 Goety 时标签为空，模组不会报缺类）。1.1.0 的用枪功能引用 Goety 类，因此只在检测到 `goety` 时注册那些事件；Goety 缺失时 1.0.0 的抗性部分仍可独立工作。
+
+## 构建
+
+将以下 `compileOnly` 依赖放入 `libs/`（不随仓库分发）：
+
+- `scguns-1.2.3.jar`
+- `goety-3.2.3.jar`
+- `geckolib-neoforge-1.21.1-4.9.6.jar`
+
+然后运行 `./gradlew build`（Windows 用 `gradlew.bat build`）。
+
+- 产物：`build/libs/scguns_goety_compat-1.1.0.jar`
+- 依赖：NeoForge 21.1.x、Scorched Guns ≥1.2.2；Goety 3.2.3+ 可选（不装只保留抗性功能）
+- 客户端与服务端都需要装同一个附加模组
+
+## 许可证
+
+本附加模组采用 **GNU General Public License v3.0 or later（GPL-3.0-or-later）**，与 Scorched Guns 本体一致。完整条款见 `LICENSE`。
+
+原 MIT 许可声明保留在 `LICENSE-MIT` 中。

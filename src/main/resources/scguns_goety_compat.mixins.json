@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "top.ribs.scgunsgoety.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "top.ribs.scgunsgoety.mixin.ScgunsGoetyMixinPlugin",
+  "client": [
+    "SkeletonModelMixin",
+    "SunkenSkeletonModelMixin",
+    "SkeletonVillagerModelMixin",
+    "PillagerServantMixin",
+    "IllagerServantModelMixin",
+    "HierarchicalArmorLayerMixin"
+  ],
+  "mixins": [
+    "FriendlyProjectileMixin",
+    "SummonedPriorityTargetMixin"
+  ]
+}

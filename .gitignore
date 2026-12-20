@@ -1,0 +1,22 @@
+### Gradle ###
+.gradle/
+build/
+build-last.txt
+
+### IDE ###
+.idea/
+.vscode/
+*.iml
+
+### Local compile-only dependencies ###
+libs/*.jar
+!libs/README.md
+
+### Local distribution copies ###
+scguns_goety_compat-*.jar
+scguns_goety_compat-*-README.md
+scguns_goety_compat-*-CURSEFORGE.md
+
+### OS ###
+.DS_Store
+Thumbs.db
