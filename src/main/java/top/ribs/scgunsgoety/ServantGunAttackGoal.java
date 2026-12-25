@@ -10,6 +10,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.monster.CrossbowAttackMob;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.SupportType;
 import top.ribs.scguns.common.Gun;
@@ -88,6 +89,11 @@ public class ServantGunAttackGoal<T extends PathfinderMob> extends Goal {
    private boolean reloading;
    private double fireRangeSqr;
    private int stateLogTick = -100;
+   // updateFireRange used to call GunItem#getModifiedGun every tick for every active servant.
+   // That hashes/deserializes the gun NBT and was a measurable part of each servant's tick cost.
+   // Recompute when the main-hand item changes and otherwise only every 40 ticks.
+   private Item fireRangeItem;
+   private int fireRangeRefresh;
 
    public ServantGunAttackGoal(T mob, Style style, float attackRadius) {
       this.mob = mob;
@@ -121,6 +127,7 @@ public class ServantGunAttackGoal<T extends PathfinderMob> extends Goal {
       this.aimTicks = 0;
       this.fireCooldown = 0;
       this.burstRemaining = 0;
+      this.fireRangeRefresh = 0;
       this.setCrossbowCharging(false);
       GoetyServantGuns.aiLog("start " + this.mob.getType().getDescriptionId() + "#" + this.mob.getId()
          + " style=" + this.style + " target=" + targetLog(this.mob.getTarget())
@@ -303,7 +310,14 @@ public class ServantGunAttackGoal<T extends PathfinderMob> extends Goal {
    // ---------------------------------------------------------------------------------------------
 
    private void updateFireRange() {
-      if (this.mob.getMainHandItem().getItem() instanceof GunItem gunItem) {
+      Item handItem = this.mob.getMainHandItem().getItem();
+      if (handItem == this.fireRangeItem && --this.fireRangeRefresh > 0) {
+         return;
+      }
+      this.fireRangeItem = handItem;
+      this.fireRangeRefresh = 40;
+      this.fireRangeSqr = this.attackRadiusSqr;
+      if (handItem instanceof GunItem gunItem) {
          Gun gun = gunItem.getModifiedGun(this.mob.getMainHandItem());
          if (gun != null) {
             double ideal = Math.max(1.0D, gun.getIdealAttackRange());
@@ -347,7 +361,7 @@ public class ServantGunAttackGoal<T extends PathfinderMob> extends Goal {
          return;
       }
 
-      if (this.mob.tickCount - this.stateLogTick >= 20) {
+      if (GoetyServantGuns.isAiDebugEnabled() && this.mob.tickCount - this.stateLogTick >= 20) {
          this.stateLogTick = this.mob.tickCount;
          GoetyServantGuns.aiLog("state " + this.mob.getType().getDescriptionId() + "#" + this.mob.getId()
             + " target=" + targetLog(target) + " canSee=" + canSee + " seeTime=" + this.seeTime

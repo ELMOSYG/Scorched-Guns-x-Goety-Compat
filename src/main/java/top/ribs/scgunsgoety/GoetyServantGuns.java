@@ -66,7 +66,14 @@ public final class GoetyServantGuns {
    private static final Logger AI_LOG = LoggerFactory.getLogger("scguns_goety_compat.gunai");
 
    static void aiLog(String message) {
-      AI_LOG.info("[GunAI] {}", message);
+      // Debug level: the old unconditional INFO state log wrote a line per gun servant every
+      // 20 ticks (and built the string even when nobody was reading it). Keep diagnostics
+      // available via the normal log4j level, without the per-tick bookkeeping cost.
+      AI_LOG.debug("[GunAI] {}", message);
+   }
+
+   static boolean isAiDebugEnabled() {
+      return AI_LOG.isDebugEnabled();
    }
 
    /** Entity types allowed to receive a gun. Kept in sync with resources/.../gun_servants.json. */
@@ -188,17 +195,31 @@ public final class GoetyServantGuns {
     */
    @SubscribeEvent(priority = EventPriority.LOWEST)
    public static void onEntityTick(EntityTickEvent.Post event) {
-      if (event.getEntity().level().isClientSide() || !(event.getEntity() instanceof PathfinderMob mob)) {
+      Entity ticked = event.getEntity();
+      if (ticked.level().isClientSide() || !(ticked instanceof IServant)
+         || !(ticked instanceof PathfinderMob mob)) {
          return;
       }
       clearStaleTargetLock(mob);
       if (!isEligibleServant(mob)) {
          return;
       }
-      if (!isSupportedGun(mob.getMainHandItem())) {
+      ItemStack held = mob.getMainHandItem();
+      // The per-tick hook is only a repair pass for Scorched Guns' GunnerMobSpawner, which may add
+      // its generic gun goal during a mob's first ticks. Scanning every goal for every Goety
+      // servant every tick was measurable overhead (especially for a large training team).
+      // Equipment changes still call upgradeGunGoalIfNeeded immediately; the first 40 ticks are
+      // checked every tick and afterwards every 10 ticks.
+      boolean repairWindow = mob.tickCount < 40 || mob.tickCount % 10 == 0;
+      if (!isSupportedGun(held)) {
          // Also covers an Osborne gun put in the hand by a command: remove any gun goal so the servo
          // does not keep trying to fire a disabled gun (and never leaves the scguns generic goal).
-         removeGunGoals(mob, true);
+         if (repairWindow) {
+            removeGunGoals(mob, true);
+         }
+         return;
+      }
+      if (!repairWindow) {
          return;
       }
       boolean hasOurs = false;
@@ -488,8 +509,17 @@ public final class GoetyServantGuns {
       if (target == null || target == shooter) {
          return true;
       }
+      // Fast path for the overwhelmingly common case: an ordinary hostile mob target has no
+      // player owner. Previously every tick of every gun servant resolved the shooter's owner
+      // chain twice just to discover that a zombie is not owned by that player.
+      if (target instanceof Player) {
+         return target == getPlayerOwner(shooter);
+      }
+      if (!(target instanceof OwnableEntity)) {
+         return false;
+      }
       Player owner = getPlayerOwner(shooter);
-      return owner != null && (target == owner || getPlayerOwner(target) == owner);
+      return owner != null && getPlayerOwner(target) == owner;
    }
 
    /**

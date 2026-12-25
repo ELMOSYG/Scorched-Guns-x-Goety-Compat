@@ -49,3 +49,6 @@ Config: config/scguns_goety_compat-common.toml
 - 许可证：GNU GPL 3.0
 
 配置文件：config/scguns_goety_compat-common.toml
+
+
+Scorched Guns x Goety Compat 1.1.1 — performance: cache Goety Barracks/Ominous Pyre getTrainedMob (stops repeated EntityType.create per tick during training), throttle corrupted/armed servant goal repair, cache servant gun fire range, fast-path ally checks and gate GunAI INFO logging.

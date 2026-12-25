@@ -151,3 +151,28 @@ Scorched Guns 自带的 `scguns:bullet_resistance` 属性（1.0 默认，`Projec
 本附加模组采用 **GNU General Public License v3.0 or later（GPL-3.0-or-later）**，与 Scorched Guns 本体一致。完整条款见 `LICENSE`。
 
 原 MIT 许可声明保留在 `LICENSE-MIT` 中。
+
+
+## 1.1.1 性能修复（2026-12-25）：不祥火盆训练 / 灾厄村民仆从
+
+玩家反馈用 **不祥火盆（Ominous Pyre）** 训练灾厄村民仆从队伍时掉刻；Observable 测得：
+- 不祥火盆方块实体峰值 **约 3.86 ms/t**；
+- 每个 Goety 灾厄村民仆从约 **0.06–0.25 ms/t**，队伍人数一多累计明显。
+
+### 1) Ominous Pyre / Barracks getTrainedMob 缓存（`BarracksTrainingCacheMixin`）
+Goety 的 `BarracksBlockEntity.getTrainedMob` 为了确认训练目标能生成，会 **`EntityType.create(level)` 两次**；训练时 `serverTick` 每 tick 会调用它多次（顶部一次、`trainMobs` 每只训练生物一次、POWERED 状态一次）。一队 8 只训练生物相当于每 tick 构造 20+ 个 Mob；这是 3.86 ms/t 的主要来源。
+
+新增 `BarracksTrainingCacheMixin`（mixin 列表已注册）：按 `entityTrainTo` 内容 + Level 缓存 `getTrainedMob` 结果；`entityTrainTo` 改变/换 Level 自动失效。训练行为不变，重复 Mob 构造消除（稳定后每 tick 0 次 create）。
+
+### 2) 枪械仆从的 tick 开销优化（`GoetyServantGuns` / `ServantGunAttackGoal`）
+- `GoetyServantGuns.onEntityTick`：先过滤 `IServant`，不再对每种 PathfinderMob 跑清理；每 tick 不再对所有无枪/有枪的灾厄村民全量扫描 `goalSelector`——前 40 tick 每 tick 检查，之后每 10 tick 修复一次（装备变化仍由 `LivingEquipmentChangeEvent` 立即处理）。
+- `isProtectedTarget`：普通敌对目标（非 Player、非 OwnableEntity）直接走快速路径，不再每个仆从每 tick 解析两次 owner 链。
+- `ServantGunAttackGoal.updateFireRange`：不再每 tick 调 `getModifiedGun`（会哈希/反序列化枪械 NBT）；主手物品变化时刷新，否则每 40 tick 刷新一次，start 时强制刷新。
+- `aiLog` 从无条件 INFO 改为 debug 级；每 20 tick 的 state 日志在 debug 关闭时不再构造字符串/写日志。
+
+### 兼容/部署
+- 版本 1.1.1，仍为 compileOnly Goety 3.2.3 / scguns 1.2.3，但 mixin 目标在 Goety 3.2.4 中一致。
+- 构建：`E:\mod\gradle-9.2.1\bin\gradle.bat -p E:\mod\scguns-goety-compat build --offline`（Gradle wrapper 下载失败时用本地 9.2.1）。
+- jar：`scguns_goety_compat-1.1.1.jar`，**42,345 B**，SHA-256 `E171B121C1A8559439BBAF2C2576CFF799916BFB15A3C213725FA24A078E1523`。
+- 已替换客户端 `mods/scguns_goety_compat-1.1.1.jar`、`E:\Server\mods\scguns_goety_compat-1.1.1.jar`、`E:\mod\dist\scguns_goety_compat-1.1.1.jar`；旧 1.1.0 备份：`E:\mod\backups\goety-performance-20261225\scguns_goety_compat-1.1.0-pre-perf-345C4437.jar`。
+- 未实机验证；需服务器上传新 jar 并重启。验证点：Ominous Pyre 训练队伍时不再是 3.8ms/t 量级；仆从仍能正常瞄准/射击/装填/换目标；不祥火盆训练进度与产物不变；日志不再刷 `[GunAI] state` INFO。

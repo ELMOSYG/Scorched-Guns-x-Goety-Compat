@@ -12,8 +12,9 @@
     "IllagerServantModelMixin",
     "HierarchicalArmorLayerMixin"
   ],
-  "mixins": [
-    "FriendlyProjectileMixin",
-    "SummonedPriorityTargetMixin"
-  ]
+    "mixins": [
+      "FriendlyProjectileMixin",
+      "SummonedPriorityTargetMixin",
+      "BarracksTrainingCacheMixin"
+    ]
 }
