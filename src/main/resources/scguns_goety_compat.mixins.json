@@ -15,6 +15,7 @@
     "mixins": [
       "FriendlyProjectileMixin",
       "SummonedPriorityTargetMixin",
-      "BarracksTrainingCacheMixin"
+      "BarracksTrainingCacheMixin",
+      "OminousPyreTrainingCacheMixin"
     ]
 }

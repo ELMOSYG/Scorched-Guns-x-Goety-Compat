@@ -52,3 +52,6 @@ Config: config/scguns_goety_compat-common.toml
 
 
 Scorched Guns x Goety Compat 1.1.1 — performance: cache Goety Barracks/Ominous Pyre getTrainedMob (stops repeated EntityType.create per tick during training), throttle corrupted/armed servant goal repair, cache servant gun fire range, fast-path ally checks and gate GunAI INFO logging.
+
+
+Scorched Guns x Goety Compat 1.1.2 — cache Ominous Pyre trainingRequirements predicate and per-mob eligibility for 20 ticks (removes per-tick RitualChecker multiblock scan + mobCanTrainTo during training), invalidated when training target/level/pos changes.

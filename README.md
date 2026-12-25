@@ -176,3 +176,24 @@ Goety 的 `BarracksBlockEntity.getTrainedMob` 为了确认训练目标能生成�
 - jar：`scguns_goety_compat-1.1.1.jar`，**42,345 B**，SHA-256 `E171B121C1A8559439BBAF2C2576CFF799916BFB15A3C213725FA24A078E1523`。
 - 已替换客户端 `mods/scguns_goety_compat-1.1.1.jar`、`E:\Server\mods\scguns_goety_compat-1.1.1.jar`、`E:\mod\dist\scguns_goety_compat-1.1.1.jar`；旧 1.1.0 备份：`E:\mod\backups\goety-performance-20261225\scguns_goety_compat-1.1.0-pre-perf-345C4437.jar`。
 - 未实机验证；需服务器上传新 jar 并重启。验证点：Ominous Pyre 训练队伍时不再是 3.8ms/t 量级；仆从仍能正常瞄准/射击/装填/换目标；不祥火盆训练进度与产物不变；日志不再刷 `[GunAI] state` INFO。
+
+
+## 1.1.2 性能修复（2026-12-25 21:25）：不祥火盆训练剩余 ~1.5 ms/t
+
+玩家新 profile `profile-2026-12-25_21.13.24.sparkprofile`（947 ticks / 2 windows，17.19 TPS）显示：
+- `BarracksBlockEntity.serverTick` **1,408 ms / 947 ticks（~1.49 ms/t）**；
+- 其中 `trainingMobs.removeIf -> IBarrack.checkEligibility` **1,172 ms**；
+- 再往下 **`OminousPyreBlockEntity.trainingRequirements` 596 ms → `IllagerType.getIllagerFromType` 596 ms → `ModIllagerType.getIllager` → `RitualChecker.checkBlocks`（多方块结构扫描）**；
+- 其余 ~576 ms 是每个训练生物 `mobCanTrainTo` 等谓词判断。
+- 1.1.1 的 `getTrainedMob` 缓存已生效（不再出现在热点中）；持枪仆从从 ~212 µs/t 降到 ~100 µs/t。
+
+**1.1.2 修法**：新增 `OminousPyreTrainingCacheMixin`（mixin 列表已注册）：
+- 缓存 `OminousPyreBlockEntity.trainingRequirements(level, pos)` 返回的谓词 **20 ticks（1 秒）**；命中期间不再每 tick 重跑 `IllagerType.getIllagerFromType` 的多方块 `RitualChecker` 扫描。
+- 同时对该谓词的 `Mob -> boolean` 结果按 UUID 记忆 20 ticks，避免每只训练生物每 tick 重跑 `mobCanTrainTo`。
+- `entityTrainTo`（训练目标）、Level、BlockPos 变化立即失效；否则过期自动重算（破坏仪式方块/生物状态变化最多 1 秒内生效）。训练总时长 1200 秒，20 tick 缓存对进度/产物无感知。
+- 预计不祥火盆从 ~1.5 ms/t 降到 ~0.3 ms/t 左右；训练行为、产物不变。
+
+**构建/部署**：
+- `scguns_goety_compat-1.1.2.jar`，**44,764 B**，SHA-256 **`CCA019ACA7A029A65E21215AC4A88D148E20EF5D74E406168C53CFDFA9150B04`**。
+- 已替换客户端 mods、`E:\Server\mods\scguns_goety_compat-1.1.2.jar`、`E:\mod\dist\scguns_goety_compat-1.1.2.jar`；旧 1.1.1 备份 `E:\mod\backups\goety-pyre-predicate-20261225\scguns_goety_compat-1.1.1-pre-predicate-E171B121.jar`；中间 1.1.2 构建备份 `...-before-shadowfix-6B52C960.jar`。
+- 远程服务器需上传新 jar 并重启。未实机验证。
