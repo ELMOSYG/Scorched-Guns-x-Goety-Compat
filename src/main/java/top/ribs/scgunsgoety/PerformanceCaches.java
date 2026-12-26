@@ -79,7 +79,7 @@ public final class PerformanceCaches {
         }
     }
 
-    private static final class StackKey {
+    static final class StackKey {
         final ItemStack stack;
         final int hash;
 

@@ -19,6 +19,8 @@
       "OminousPyreTrainingCacheMixin",
       "CrusherRecipeCacheMixin",
       "IllagerMakeLoveCacheMixin",
-      "ModIllagerTypeTrainingCacheMixin"
+      "ModIllagerTypeTrainingCacheMixin",
+      "ChefRecipeCacheMixin",
+      "ChefPutFoodFilterMixin"
     ]
 }

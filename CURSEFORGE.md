@@ -58,3 +58,6 @@ Scorched Guns x Goety Compat 1.1.2 — cache Ominous Pyre trainingRequirements p
 
 
 Scorched Guns x Goety Compat 1.1.3 — cache CrusherServant recipe checks (LootOreGoal.isChestRaidable was 8.5 s/2687 ticks), cache MakeLove getFreePartner/hasVacantBed and throttle per-tick love pathfinding (work/breeding loops), and cache ModIllagerType getIllager/mobCanTrainTo for Ominous Pyre training.
+
+
+Scorched Guns x Goety Compat 1.1.4 — Vindicator Chef: cache canCook/validCook/isCraftingIngredient/findSatisfiableRecipe(container-signature) and stop PutFood from returning cookable/crafting ingredients so LootUncookedFoodGoal no longer loops take/put with the chest.

@@ -228,3 +228,29 @@ Goety 的 `BarracksBlockEntity.getTrainedMob` 为了确认训练目标能生成�
 - 已替 client mods / `E:\Server\mods\scguns_goety_compat-1.1.3.jar` / `E:\mod\dist\scguns_goety_compat-1.1.3.jar`；旧 1.1.2 备份：`E:\mod\backups\goety-servant-ai-20261226\scguns_goety_compat-1.1.2-pre-servant-ai-CCA019AC.jar`。
 - 远程服务器需上传重启；未实机验证。
 - 仍存在但本次未改：`NearestAttackableTargetGoal` 2.2 s、`AvoidEntityGoal` 1.8 s、`SummonTargetGoal` 1.4 s、`IllagerStoreChestGoal` 0.86 s 等通用目标/存储 AI；本次优先处理工作/繁殖循环的两个最大热点。
+
+
+## 1.1.4 性能/Bug 修复（2026-12-26 18:33）：卫道士厨师仆从反复拿取/放入食物
+
+玩家反馈：**卫道士厨师仆从（VindicatorChefServant）** 也会反复把食物拿进/放回箱子，查询成本很高。18:15 profile 里未包含厨师，但 Goety 代码路径和此前 Crusher/MakeLove 完全同型，已按代码定位并处理：
+
+### 为什么会反复拿取/放入
+1. `VindicatorChefServant.LootUncookedFoodGoal`（优先级 6）从箱子拿 **可烹饪/可做配方的食物**（`validCook || isCraftingIngredient`）进背包；`itemsInInv(该predicate).size() < 24` 就会继续拿。
+2. `AbstractIllagerServant.chestGoal()` 给所有灾厄村民加了 `IllagerPutFoodChestGoal`（优先级 2）：背包里某食物堆叠数量 `> max/2` 或 `> 24` 就视为“多余食物”，放回箱子。
+3. 生肉/土豆等既有食物属性、又是可烹饪材料，同时满足两边条件：**LootUncookedFoodGoal 拿进 → PutFoodChestGoal 放回 → 又拿进**，每次移动都重跑整箱 predicate + 配方匹配 → 查询成本高、AI 卡在循环。
+4. 同时厨师的 `LootUncookedFoodGoal` 箱子 predicate / `itemsInInv` 以及 `CraftingGoal.findCraftableStack` 会对每个物品格调用 `validCook` / `isCraftingIngredient` / `findSatisfiableRecipe`（遍历 CRAFTING/SMELTING 配方 + container 匹配），开销与 Crusher 的 `isCraftingIngredient` 同型。
+
+### 修法（两个 mixin）
+- **`ChefRecipeCacheMixin` + `ChefRecipeCache`**：
+  - 缓存 `VindicatorChefServant.canCook`、`validCook`、`isCraftingIngredient`（按 ServerLevel + 组件感知 ItemStack key，30 秒 / 数据包重载后重算）；
+  - 缓存 `findSatisfiableRecipe`（按目标 item + **容器内容签名** + 容器大小；拿取/放入/合成改变容器内容立即换 key），同时覆盖 `canCraft` / `craftIngredientCount` / `CraftingGoal.findCraftableStack`。
+- **`ChefPutFoodFilterMixin`**：
+  - 仅对 `VindicatorChefServant` 包装 `IllagerPutFoodChestGoal.predicate`：`validCook` 或 `isCraftingIngredient` 的物品不当作“多余食物”放回箱子；
+  - 生食材留在背包给 `CookingGoal`/`CraftingGoal` 消耗；熟食和其他非食材仍照常放回。这样从行为上**打断拿进/放回循环**，不只降低查询成本。
+  - 其它仆从的 PutFood 行为不变。
+
+### 构建/部署
+- 版本 1.1.4；`scguns_goety_compat-1.1.4.jar` **60,506 B**，SHA-256 **`BDC4DAA107D2C70A506805798BB02BF2BD8791462AAAB73081DF20715DB3C6DE`**。
+- 已替 client mods / `E:\Server\mods\scguns_goety_compat-1.1.4.jar` / `E:\mod\dist\scguns_goety_compat-1.1.4.jar`；旧 1.1.3 备份：`E:\mod\backups\goety-chef-food-20261226\scguns_goety_compat-1.1.3-pre-chef-45B213E1.jar`。
+- 远程服务器需上传重启；未实机验证；1.1.3 的修复全部保留。
+- 验证：厨师不再对同一堆生食材反复拿取/放回；食物仍会被拿、烹饪、熟食仍会存回箱子；`CraftingGoal` 仍能合成；若仍有循环/高占用，请发包含厨师的新 Spark profile。
