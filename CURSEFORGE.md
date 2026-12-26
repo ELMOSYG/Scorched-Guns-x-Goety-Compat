@@ -64,3 +64,6 @@ Scorched Guns x Goety Compat 1.1.4 — Vindicator Chef: cache canCook/validCook/
 
 
 Scorched Guns x Goety Compat 1.1.5 — restore CrusherServant SMITH (armor/weapon/saddle/putty forging) animation: Goety's client tick reset any non-ATTACK animation state to IDLE; skip that reset for SMITH via @Redirect on getCurrentAnimation in tick.
+
+
+Scorched Guns x Goety Compat 1.1.6 — throttle servant entity queries: IOwned.targetingTick all-Mob defence scan every 10 ticks, nearest-target failed scans cached 10 ticks (covers SummonTargetGoal), AvoidEntityGoal failed scans cached 10 ticks. Only IServant mobs affected.

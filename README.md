@@ -283,3 +283,35 @@ Goety 的 `BarracksBlockEntity.getTrainedMob` 为了确认训练目标能生成�
 - 已替 client mods / `E:\Server\mods\scguns_goety_compat-1.1.5.jar` / `E:\mod\dist\scguns_goety_compat-1.1.5.jar`；旧 1.1.4 备份：`E:\mod\backups\goety-crusher-smith-anim-20261226\scguns_goety_compat-1.1.4-pre-smith-anim-BDC4DAA1.jar`。
 - 远程服务器需上传重启；未实机验证。1.1.3 / 1.1.4 全部修复保留。
 - 验证：粉碎者制造盔甲时应有 SMITH 动画（敲打/锻造动作）；武器/鞍/腻子锻造也应有 SMITH；近战 SMASH 和 idle 正常。
+
+
+## 1.1.6 性能修复（2026-12-26 19:41）：随从每 tick 目标 / 附近实体查询
+
+玩家反馈：随从每 tick 都在查询周围所有目标，导致服务器卡顿。18:15 profile 复核（除已修的 Crusher/MakeLove/训练热点外）：
+
+- `IOwned.targetingTick` **3,796 ms** / 2,687 ticks inclusive，其中 `Level.getEntitiesOfClass` **1,620 ms**、`isAllyWith` 272 ms。`targetingTick` 虽用 `(tickCount + id) % 2` 只跑一半 tick，但每 2 tick 仍为每个随从查询 **FOLLOW_RANGE 内所有 Mob**（找被攻击的盟友 + 找“目标是我主人”的其他 Owned）。
+- `NearestAttackableTargetGoal.canUse` **3,640 ms** inclusive（其中 `SummonTargetGoal.canUse` 1,412 ms）；目标 goal 有 randomInterval 5/10，但随从多了每 tick 累计仍很大。
+- `AvoidEntityGoal.canUse` **2,248 ms**（骷髅仆从躲狼等）；`AvoidEntityGoal` 没有 randomInterval，**每 tick** 都 `getEntitiesOfClass`。
+- `EntityGetter.getEntitiesOfClass` 总量 9,368 ms / 2,687 ticks。
+
+### 修法（三个 mixin，只作用于 `IServant`）
+
+1. **`OwnedTargetScanThrottleMixin`**（`@Mixin(IOwned.class)`）
+   - `@Redirect` `targetingTick` 里的 `Level.getEntitiesOfClass`：对 `IServant` 只在 `(tickCount + id) % 10 == 0` 时真正查询；其它 tick 返回空列表。
+   - `targetingTick` 里的 cheap 检查（无效目标清理、复制主人目标、ownerCheck 等）**保持每 tick 不变**；只是把昂贵的“扫描附近所有 Mob”从每 2 tick 降到每 10 tick。
+   - 预期 `targetingTick` 的实体查询成本约 **1/5 → 1/10 下降**（仍保留防守反应，最多延迟 0.5 s）。
+2. **`ServantTargetGoalThrottleMixin`**（`@Mixin(NearestAttackableTargetGoal.class)`，SummonTargetGoal 通过 super.canUse 一并覆盖）
+   - `canUse` 返回 false（没找到目标）后，对该 goal 实例设置 **10 tick 冷却**；冷却内直接返回 false，不调用 findTarget / getEntitiesOfClass。
+   - 找到目标（true）时立即正常开始 goal，并清除冷却；不会延迟已发现目标的攻击。
+3. **`ServantAvoidGoalThrottleMixin`**（`@Mixin(AvoidEntityGoal.class)`）
+   - 对 `IServant` 的 `AvoidEntityGoal.canUse` 同样在“没有发现要躲避的实体”后缓存 10 tick；发现要躲避的目标时立即正常开始。
+
+- 只影响 Goety servants（`IServant`）；主世界其它 mob、非 Goety 实体不变。
+- 代价：目标/躲避反应最多延迟 0.5 s；目标寻找成功后没有延迟。`SummonTargetGoal` 的 hostile 过滤等外层检查不变。
+- 预期可消掉 profile 里 target/avoid 相关的数秒实体查询（3.6 s + 2.2 s + targetingTick 1.6 s 的大头），但完整效果需要新 profile 验证。
+
+### 构建/部署
+- 版本 1.1.6；`scguns_goety_compat-1.1.6.jar` **65,070 B**，SHA-256 **`48182AC35775D7D49AE329A9BCC9747E0154466319B7114AD74282F5D6ED4AFA`**。
+- 已替 client mods / `E:\Server\mods\scguns_goety_compat-1.1.6.jar` / `E:\mod\dist\scguns_goety_compat-1.1.6.jar`；旧 1.1.5 备份：`E:\mod\backups\goety-target-throttle-20261226\scguns_goety_compat-1.1.5-pre-target-throttle-6D8C75BC.jar`。
+- 远程服务器需上传重启；未实机验证；1.1.3 / 1.1.4 / 1.1.5 全部修复保留。
+- 验证：随从仍能正常寻找并攻击敌对目标；同主随从仍会替主人/盟友防守；骷髅仆从仍会躲避狼；目标发现后没有明显 0.5 s 延迟（只对“未发现”的重复查询限流）。

@@ -22,6 +22,9 @@
       "ModIllagerTypeTrainingCacheMixin",
       "ChefRecipeCacheMixin",
       "ChefPutFoodFilterMixin",
-      "CrusherSmithAnimationMixin"
+      "CrusherSmithAnimationMixin",
+      "OwnedTargetScanThrottleMixin",
+      "ServantTargetGoalThrottleMixin",
+      "ServantAvoidGoalThrottleMixin"
     ]
 }
