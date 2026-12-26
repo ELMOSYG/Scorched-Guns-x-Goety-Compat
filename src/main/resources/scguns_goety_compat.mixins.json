@@ -26,6 +26,10 @@
       "OwnedTargetScanThrottleMixin",
       "ServantTargetGoalThrottleMixin",
       "ServantAvoidGoalThrottleMixin",
-      "TargetGoalMobAccessor"
+      "TargetGoalMobAccessor",
+      "MobGoalSelectorAccessor",
+      "CrusherStoreSmeltedGoalMixin",
+      "CrusherSmeltingOverflowMixin",
+      "CrusherLootOreSlotGuardMixin"
     ]
 }

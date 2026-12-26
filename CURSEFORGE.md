@@ -67,3 +67,6 @@ Scorched Guns x Goety Compat 1.1.5 — restore CrusherServant SMITH (armor/weapo
 
 
 Scorched Guns x Goety Compat 1.1.6 — throttle servant entity queries: IOwned.targetingTick all-Mob defence scan every 10 ticks, nearest-target failed scans cached 10 ticks (covers SummonTargetGoal), AvoidEntityGoal failed scans cached 10 ticks. Only IServant mobs affected.
+
+
+Scorched Guns x Goety Compat 1.1.8 — backport 1.20.1 CrusherServant StoreSmeltedGoal (deposit excess smelted ingots/gems/nuggets into bound chest when inventory is full), SmeltingGoal overflow to ground + output-room check, and LootOreGoal ingredient free-slot guard (>=4 empty slots for non-smeltable crafting ingredients), preventing full-inventory work stalls.

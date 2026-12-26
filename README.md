@@ -338,3 +338,32 @@ net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal
 - `scguns_goety_compat-1.1.7.jar` **65,616 B**，SHA-256 **`602BCE7775BF06BA5E0E61897A8417EBFFE4D8A44A3DC4D45D9123B28CDA3501`**。
 - 已替客户端/E:\Server\mods/dist；坏的 1.1.6 备份：`E:\mod\backups\goety-target-throttle-fix-20261226\scguns_goety_compat-1.1.6-crashed-mixin-48182AC3.jar`。
 - 1.1.7 尚未实机启动验证（需要重新启动客户端确认无后续 mixin 错误）。
+
+
+## 1.1.8 性能/功能修复（2026-12-26 20:06）：粉碎者背包满后不把多余锭放回箱子、无法继续工作
+
+玩家反馈：粉碎者背包满了不会把多余材料放进箱子，导致无法工作。对照 1.20.1 2.5.62.2 源码确认这又是一项 **1.21.1 移植未跟上的 1.20.1 修复**：
+
+- 1.20.1 `CrusherServant.chestGoal()` 注册了 **`StoreSmeltedGoal`**（1.21.1 源码里完全没有）：当背包**没有空格**时，走到绑定的 dump/普通箱子，把多余的**已冶炼矿物**（`Tags.Items.INGOTS` / `GEMS` / `NUGGETS` 且 `!canBeSmelted`）存入箱子；每种物品保留一个最大/最靠前的堆叠（`isKeptStack`）。
+- 1.20.1 `SmeltingGoal` 有 `canSmeltStack`（数量>1 时确认结果放得下）且 `onSmelt` 溢出时 `spawnAtLocation` 掉到地上；1.21.1 的 `onSmelt` 在背包放不下时**静默丢弃产物**，`canStartFurnaceUsing` 也不检查输出空间。
+- 1.20.1 `CrusherServant.LootOreGoal` 的 `canTake`：可熔炼原料只要有空间就拿；其它 crafting ingredient 需要 **≥4 个空格**（`MIN_FREE_SLOTS_FOR_INGREDIENTS`）。1.21.1 没有这条规则，所以 StoreSmelted 刚腾出一格，LootOre 又会把锭当 crafting ingredient 拿回来。
+
+### 1.1.8 修法（把 1.20.1 对应逻辑回移到 1.21.1）
+
+1. **`CrusherStoreSmeltedGoal`**（新 goal，`extends IllagerStoreChestGoal<CrusherServant>`）
+   - 仅在背包无空格时启动；到绑定箱子存入多余冶炼矿物；保留每种一份最大堆叠；`insert` 先合并同类堆叠再填空格。
+   - 由 `CrusherStoreSmeltedGoalMixin` 在 `CrusherServant.chestGoal()` TAIL 以优先级 5 加入（与 1.20.1 一致）；通过 `MobGoalSelectorAccessor` 取 `Mob.goalSelector`。
+2. **`CrusherSmeltingOverflowMixin`**（`CrusherServant$SmeltingGoal`）
+   - `canStartFurnaceUsing`：使用 1.20.1 的 `canSmeltStack` 逻辑（数量>1 必须能放下输出）；
+   - `onSmelt`：照 1.20.1 实现，放不下的部分 `spawnAtLocation` 掉在地上，不再凭空消失；取消原版直接丢弃的实现。
+   - `mob` 从父类 `MobFurnaceGoal.mob`（public）通过 cast 读取。
+3. **`CrusherLootOreSlotGuardMixin`**（`CrusherServant$LootOreGoal.chestInteract`）
+   - `@Redirect` `SimpleContainer.canAddItem(ItemStack)`：能熔炼的原料照常拿；不可熔炼的 crafting ingredient 需要 ≥4 个空格才拿。防止刚从箱子存出的锭被 LootOre 立即拿回来形成循环。
+
+- 仅影响 CrusherServant；其它仆从不变。1.21.1 source 3.2.3 没有这些代码，3.2.4 jar 同样没有；1.20.1 2.5.62.2 已有。
+- 验证点：背包满（尤其全是锭/宝石）时，粉碎者会去绑定箱子存多余锭 → 腾出空间 → 继续从箱子拿原矿并熔炼；箱子满/无箱时，熔炼溢出掉在地上不会消失；锭不会被 LootOre 立刻拿回。
+
+### 构建/部署
+- 版本 1.1.8；`scguns_goety_compat-1.1.8.jar` **73,526 B**，SHA-256 **`9157813E96A8CDAF97E2A6741670371BD2AF3BDB3AECE54A4ACDA5C51C29D01C`**。
+- 已替 client mods / `E:\Server\mods\scguns_goety_compat-1.1.8.jar` / `E:\mod\dist\scguns_goety_compat-1.1.8.jar`；旧 1.1.7 备份：`E:\mod\backups\goety-crusher-full-inventory-20261226\scguns_goety_compat-1.1.7-pre-crusher-full-602BCE77.jar`。
+- 远程服务器需上传重启；未实机验证；1.1.3–1.1.7 全部修复保留。
