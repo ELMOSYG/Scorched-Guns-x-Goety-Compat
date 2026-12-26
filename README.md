@@ -254,3 +254,32 @@ Goety 的 `BarracksBlockEntity.getTrainedMob` 为了确认训练目标能生成�
 - 已替 client mods / `E:\Server\mods\scguns_goety_compat-1.1.4.jar` / `E:\mod\dist\scguns_goety_compat-1.1.4.jar`；旧 1.1.3 备份：`E:\mod\backups\goety-chef-food-20261226\scguns_goety_compat-1.1.3-pre-chef-45B213E1.jar`。
 - 远程服务器需上传重启；未实机验证；1.1.3 的修复全部保留。
 - 验证：厨师不再对同一堆生食材反复拿取/放回；食物仍会被拿、烹饪、熟食仍会存回箱子；`CraftingGoal` 仍能合成；若仍有循环/高占用，请发包含厨师的新 Spark profile。
+
+
+## 1.1.5 Bug 修复（2026-12-26 18:35）：粉碎者仆从制造盔甲 SMITH 动画不播放
+
+玩家反馈：**粉碎者仆从（CrusherServant）制造盔甲的动画没有正确播放**。
+
+### 根因（Goety 3.2.4 客户端 tick）
+- `CrusherServant$ForgeArmorGoal.playWorkAnimation()` 在到达工作进度时设置动画状态 **`SMITH`**（`setAnimationState(CrusherServant.SMITH)`），`CrusherServant` 的 `onSyncedDataUpdated` 收到状态 3 后也会正确 `smithAnimationState.start(tickCount)`，`CrusherModel.setupAnim` 也有 `CrusherAnimations.SMITH` 的渲染分支。
+- 但 `CrusherServant.tick()` 客户端分支有：
+  ```
+  if (isAlive() && getCurrentAnimation() != getAnimationState(ATTACK)) {
+      setAnimationState(IDLE);
+      isRunning = isAggressive();
+  }
+  ```
+  它只放过 `ATTACK`，于是 **`SMITH` 在同步到客户端的同一/下一 tick 被强制改回 `IDLE`**，`smithAnimationState` 随即被停止，模型永远看不到 SMITH 动画。
+- 这个清理块本来是为战斗 SMASH 设计；同一条路径也影响 ForgeWeaponGoal / ForgeOminousSaddleGoal / ForgePuttyGoal 的 SMITH 动画（玩家先注意到盔甲）。
+
+### 修法：`CrusherSmithAnimationMixin`
+- 对 `CrusherServant.tick` 里的 `getCurrentAnimation()` 调用做 `@Redirect`：
+  - 如果当前是 `SMITH`，返回 `ATTACK` 的状态码给 `!= ATTACK` 检查，使原清理逻辑跳过、**不改写 SMITH**；
+  - 其余状态（IDLE / ATTACK / 0）原样返回，行为不变；攻击 SMASH、idle、isRunning 更新逻辑保持原样。
+- 仅客户端受影响（原清理块本身在 `level.isClientSide` 分支内），服务端动画状态机不变。
+
+### 构建/部署
+- 版本 1.1.5；`scguns_goety_compat-1.1.5.jar` **61,368 B**，SHA-256 **`6D8C75BC2AFDE7D7BE5980FA7A3C63017300598F3473FC62099D456A33EC5256`**。
+- 已替 client mods / `E:\Server\mods\scguns_goety_compat-1.1.5.jar` / `E:\mod\dist\scguns_goety_compat-1.1.5.jar`；旧 1.1.4 备份：`E:\mod\backups\goety-crusher-smith-anim-20261226\scguns_goety_compat-1.1.4-pre-smith-anim-BDC4DAA1.jar`。
+- 远程服务器需上传重启；未实机验证。1.1.3 / 1.1.4 全部修复保留。
+- 验证：粉碎者制造盔甲时应有 SMITH 动画（敲打/锻造动作）；武器/鞍/腻子锻造也应有 SMITH；近战 SMASH 和 idle 正常。

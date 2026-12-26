@@ -61,3 +61,6 @@ Scorched Guns x Goety Compat 1.1.3 — cache CrusherServant recipe checks (LootO
 
 
 Scorched Guns x Goety Compat 1.1.4 — Vindicator Chef: cache canCook/validCook/isCraftingIngredient/findSatisfiableRecipe(container-signature) and stop PutFood from returning cookable/crafting ingredients so LootUncookedFoodGoal no longer loops take/put with the chest.
+
+
+Scorched Guns x Goety Compat 1.1.5 — restore CrusherServant SMITH (armor/weapon/saddle/putty forging) animation: Goety's client tick reset any non-ATTACK animation state to IDLE; skip that reset for SMITH via @Redirect on getCurrentAnimation in tick.

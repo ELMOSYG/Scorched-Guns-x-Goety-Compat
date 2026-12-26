@@ -21,6 +21,7 @@
       "IllagerMakeLoveCacheMixin",
       "ModIllagerTypeTrainingCacheMixin",
       "ChefRecipeCacheMixin",
-      "ChefPutFoodFilterMixin"
+      "ChefPutFoodFilterMixin",
+      "CrusherSmithAnimationMixin"
     ]
 }
