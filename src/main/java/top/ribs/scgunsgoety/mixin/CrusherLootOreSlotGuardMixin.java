@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import com.Polarice3.Goety.common.entities.ai.IllagerChestGoal;
 import com.Polarice3.Goety.common.entities.ally.illager.CrusherServant;
+import top.ribs.scgunsgoety.CrusherLootFilters;
 import top.ribs.scgunsgoety.CrusherStoreSmeltedGoal;
 
 /**
@@ -35,8 +36,16 @@ public abstract class CrusherLootOreSlotGuardMixin {
         if ((Object) this instanceof IllagerChestGoal<?> goal
             && goal.illager.level() instanceof ServerLevel serverLevel
             && !CrusherServant.canBeSmelted(stack, serverLevel)) {
-            return CrusherStoreSmeltedGoal.emptySlots(inventory)
-                >= CrusherStoreSmeltedGoal.minFreeSlotsForIngredients();
+            if (CrusherStoreSmeltedGoal.emptySlots(inventory)
+                < CrusherStoreSmeltedGoal.minFreeSlotsForIngredients()) {
+                return false;
+            }
+            // Finished equipment (bows for heavy crossbow recipes, etc.) is not stockpiled:
+            // at most one existing stack of that exact item type is allowed.
+            if (CrusherLootFilters.isFinishedEquipment(stack)
+                && inventory.countItem(stack.getItem()) > 0) {
+                return false;
+            }
         }
         return true;
     }

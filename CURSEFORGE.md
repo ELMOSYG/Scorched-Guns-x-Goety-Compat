@@ -70,3 +70,6 @@ Scorched Guns x Goety Compat 1.1.6 — throttle servant entity queries: IOwned.t
 
 
 Scorched Guns x Goety Compat 1.1.8 — backport 1.20.1 CrusherServant StoreSmeltedGoal (deposit excess smelted ingots/gems/nuggets into bound chest when inventory is full), SmeltingGoal overflow to ground + output-room check, and LootOreGoal ingredient free-slot guard (>=4 empty slots for non-smeltable crafting ingredients), preventing full-inventory work stalls.
+
+
+Scorched Guns x Goety Compat 1.1.9 — stop Crusher hoarding bows/equipment as crafting ingredients (Spartan heavy crossbow recipes use minecraft:bow): cap finished-equipment ingredients at one existing item type, and deposit duplicate bows into the bound chest when full while keeping one.

@@ -29,8 +29,8 @@ public class CrusherStoreSmeltedGoal<T extends CrusherServant> extends IllagerSt
     public CrusherStoreSmeltedGoal(T illager) {
         super(illager);
         this.predicate = itemStack -> illager.level() instanceof ServerLevel serverLevel
-            && isSmeltedMineral(itemStack, serverLevel)
-            && !this.isKeptStack(itemStack);
+            && ((isSmeltedMineral(itemStack, serverLevel) && !this.isKeptStack(itemStack))
+                || (CrusherLootFilters.isExcessBow(itemStack) && !this.isKeptBow(itemStack)));
         this.chestPredicate = itemStack -> true;
     }
 
@@ -83,6 +83,19 @@ public class CrusherStoreSmeltedGoal<T extends CrusherServant> extends IllagerSt
             }
         }
         return -1;
+    }
+
+    private boolean isKeptBow(ItemStack itemStack) {
+        Container inventory = this.illager.getInventory();
+        int selfIndex = indexOf(inventory, itemStack);
+        for (int i = 0; i < inventory.getContainerSize(); ++i) {
+            ItemStack other = inventory.getItem(i);
+            if (other != itemStack && ItemStack.isSameItemSameComponents(other, itemStack)
+                && indexOf(inventory, other) < selfIndex) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static boolean isSmeltedMineral(ItemStack itemStack, ServerLevel serverLevel) {

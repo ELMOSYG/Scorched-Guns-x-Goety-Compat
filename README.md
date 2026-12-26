@@ -367,3 +367,31 @@ net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal
 - 版本 1.1.8；`scguns_goety_compat-1.1.8.jar` **73,526 B**，SHA-256 **`9157813E96A8CDAF97E2A6741670371BD2AF3BDB3AECE54A4ACDA5C51C29D01C`**。
 - 已替 client mods / `E:\Server\mods\scguns_goety_compat-1.1.8.jar` / `E:\mod\dist\scguns_goety_compat-1.1.8.jar`；旧 1.1.7 备份：`E:\mod\backups\goety-crusher-full-inventory-20261226\scguns_goety_compat-1.1.7-pre-crusher-full-602BCE77.jar`。
 - 远程服务器需上传重启；未实机验证；1.1.3–1.1.7 全部修复保留。
+
+
+## 1.1.9 修复（2026-12-26 20:18）：粉碎者把弓/成品装备当材料无限拿取，塞满背包无法锻造
+
+玩家反馈：弓这类会被粉碎者当材料拿取；原因可能是斯巴达武器（Spartan Weaponry）的重弩等更高级武器配方；然后背包满格无法制作新装备/武器。
+
+### 确认原因
+- 检查 modpack 里 `spartan_weaponry_unofficial` 的配方：**所有 `heavy_crossbow_*_strengthened` 配方都使用 `minecraft:bow` 作为材料**（`"D": {"item": "minecraft:bow"}`），同时还有锭、木板、tripwire hook、handle。
+- `CrusherServant.isCraftingIngredient` 遍历所有 CRAFTING 配方；因此 `minecraft:bow` 对它返回 true；`LootOreGoal.chestInteract` 于是会把绑定箱子里**每一把弓都拿走**。
+- `validWeapon(bow)` 为 false（只认 TieredItem/CrossbowItem/十字弓 tag/斧/tag 等），所以弓既不会被 EquipWeaponGoal 装备，也不在 StoreSmeltedGoal 的“已冶炼矿物”清理范围里；而 `ForgeWeaponGoal.allyNeedsWeapon` 对非 TieredItem（如重弩）的 `isBetterTier` 为 false，通常也不会真的需要反复大量做这些武器 → 弓只进不出，塞满背包，ForgeArmor/ForgeWeapon 无法放成品 → 停止工作。
+- 1.20.1 同样有 `isCraftingIngredient`，但 1.20.1 的 `LootOreGoal` 有 4 空格限制；仍会最多堆到 32 格弓。1.21.1 + Spartan 食谱下问题更明显。
+
+### 1.1.9 修法
+1. **`CrusherLootFilters`**：
+   - `isFinishedEquipment(stack)`：ArmorItem、`ProjectileWeaponItem`（含 BowItem/CrossbowItem）、TridentItem、ShieldItem、`CrusherServant.validWeapon`、剑/镐/锹/锄 tag、盔甲 tag。
+   - `isExcessBow(stack)`：`ProjectileWeaponItem` 但 `!validWeapon(stack)`（原版/modded 弓、长弓；十字弓/重弩仍算 validWeapon，不当作多余弓）。
+2. **`CrusherLootOreSlotGuardMixin`**（原来只做 4 空格限制）：
+   - 对不可熔炼的 crafting ingredient，在 4 空格限制之外：若目标是 `isFinishedEquipment`，且背包里**已有同种物品**（`inventory.countItem(item) > 0`）→ 不拿。
+   - 即：**成品装备最多留 1 份/1 把**；因此弓最多拿 1 把（足够 heavy crossbow 配方），不会把一箱子弓都搬进背包。
+3. **`CrusherStoreSmeltedGoal`** 扩展：
+   - 背包满（0 空格）时除了存入多余已冶炼矿物，还会把**多余的弓**存入绑定箱子，**保留第一把弓**（`isKeptBow`），多余的清掉 → 已经塞满弓的存档也能自愈。
+   - 十字弓/重弩（validWeapon）不当作 excess bow 清理；ForgeWeapon/EquipWeapon 正常。
+
+### 构建/部署
+- 版本 1.1.9；`scguns_goety_compat-1.1.9.jar` **74,874 B**，SHA-256 **`730ED0BD8B0FC22680C7E6F41B29E741D629097593B8C17DD2799E19617A987B`**。
+- 已替 client mods / `E:\Server\mods\scguns_goety_compat-1.1.9.jar` / `E:\mod\dist\scguns_goety_compat-1.1.9.jar`；旧 1.1.8 备份：`E:\mod\backups\goety-crusher-bow-hoard-20261226\scguns_goety_compat-1.1.8-pre-bow-hoard-9157813E.jar`。
+- 远程服务器需上传重启；未实机验证；1.1.3–1.1.8 全部修复保留。
+- 验证：粉碎者从箱子最多拿 1 把弓（不再一箱弓全拿）；满背包时多余弓会存回绑定箱并保留 1 把；仍能拿锭/原矿/其它材料；有合适材料+盟友需求时仍可用 1 把弓合成重弩；背包满时 StoreSmelted 仍清多余锭。
