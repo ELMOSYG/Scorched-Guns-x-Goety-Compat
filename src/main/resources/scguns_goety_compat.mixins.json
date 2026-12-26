@@ -25,6 +25,7 @@
       "CrusherSmithAnimationMixin",
       "OwnedTargetScanThrottleMixin",
       "ServantTargetGoalThrottleMixin",
-      "ServantAvoidGoalThrottleMixin"
+      "ServantAvoidGoalThrottleMixin",
+      "TargetGoalMobAccessor"
     ]
 }

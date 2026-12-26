@@ -315,3 +315,26 @@ Goety 的 `BarracksBlockEntity.getTrainedMob` 为了确认训练目标能生成�
 - 已替 client mods / `E:\Server\mods\scguns_goety_compat-1.1.6.jar` / `E:\mod\dist\scguns_goety_compat-1.1.6.jar`；旧 1.1.5 备份：`E:\mod\backups\goety-target-throttle-20261226\scguns_goety_compat-1.1.5-pre-target-throttle-6D8C75BC.jar`。
 - 远程服务器需上传重启；未实机验证；1.1.3 / 1.1.4 / 1.1.5 全部修复保留。
 - 验证：随从仍能正常寻找并攻击敌对目标；同主随从仍会替主人/盟友防守；骷髅仆从仍会躲避狼；目标发现后没有明显 0.5 s 延迟（只对“未发现”的重复查询限流）。
+
+
+## 1.1.7 紧急修复（2026-12-26 19:46）：1.1.6 启动崩溃（@Shadow 继承字段）
+
+`latest.log` 19:44:32 显示 1.1.6 启动失败：
+```
+[FATAL] [mixin/]: Mixin apply for mod scguns_goety_compat failed ... ServantTargetGoalThrottleMixin
+InvalidMixinException: @Shadow field mob was not located in the target class
+net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal
+```
+原因：`mob` 字段实际声明在父类 `TargetGoal`，Mixin 的 `@Shadow` 只解析目标类自身声明的字段，不会解析继承字段（No refMap loaded 下也不会重映射）。
+
+修法（1.1.7）：
+- 删除 `ServantTargetGoalThrottleMixin` 里的 `@Shadow Mob mob`；
+- 新增 **`TargetGoalMobAccessor`**（`@Mixin(TargetGoal.class)` + `@Accessor("mob")`）直接访问 `TargetGoal` 自身字段；
+- `ServantTargetGoalThrottleMixin` 通过 `(TargetGoalMobAccessor)(Object)this` 取 mob，其余限流逻辑不变；
+- `ServantAvoidGoalThrottleMixin` 的 `mob` 字段是 `AvoidEntityGoal` 自身声明，保留 `@Shadow`；
+- `OwnedTargetScanThrottleMixin`（IOwned 接口 mixin）未报错。
+
+构建/部署：
+- `scguns_goety_compat-1.1.7.jar` **65,616 B**，SHA-256 **`602BCE7775BF06BA5E0E61897A8417EBFFE4D8A44A3DC4D45D9123B28CDA3501`**。
+- 已替客户端/E:\Server\mods/dist；坏的 1.1.6 备份：`E:\mod\backups\goety-target-throttle-fix-20261226\scguns_goety_compat-1.1.6-crashed-mixin-48182AC3.jar`。
+- 1.1.7 尚未实机启动验证（需要重新启动客户端确认无后续 mixin 错误）。

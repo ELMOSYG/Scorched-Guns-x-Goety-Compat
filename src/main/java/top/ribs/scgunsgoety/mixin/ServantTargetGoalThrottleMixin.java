@@ -2,9 +2,7 @@ package top.ribs.scgunsgoety.mixin;
 
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -22,20 +20,22 @@ import com.Polarice3.Goety.api.entities.ally.IServant;
  */
 @Mixin(NearestAttackableTargetGoal.class)
 public abstract class ServantTargetGoalThrottleMixin {
-    @Shadow
-    @Final
-    protected Mob mob;
-
     @Unique
     private long scgunsGoety$nextTargetScanTick;
     @Unique
     private boolean scgunsGoety$targetScanServedFromCache;
 
+    @Unique
+    private Mob scgunsGoety$mob() {
+        return ((TargetGoalMobAccessor) (Object) this).scgunsGoety$targetGoalMob();
+    }
+
     @Inject(method = {"canUse"}, at = {@At("HEAD")}, cancellable = true)
     private void scgunsGoety$useTargetScanCooldown(CallbackInfoReturnable<Boolean> cir) {
         this.scgunsGoety$targetScanServedFromCache = false;
-        if (this.mob instanceof IServant
-            && this.mob.level().getGameTime() < this.scgunsGoety$nextTargetScanTick) {
+        Mob mob = this.scgunsGoety$mob();
+        if (mob instanceof IServant
+            && mob.level().getGameTime() < this.scgunsGoety$nextTargetScanTick) {
             this.scgunsGoety$targetScanServedFromCache = true;
             cir.setReturnValue(false);
         }
@@ -43,13 +43,14 @@ public abstract class ServantTargetGoalThrottleMixin {
 
     @Inject(method = {"canUse"}, at = {@At("RETURN")}, cancellable = true)
     private void scgunsGoety$storeTargetScanResult(CallbackInfoReturnable<Boolean> cir) {
-        if (this.scgunsGoety$targetScanServedFromCache || !(this.mob instanceof IServant)) {
+        Mob mob = this.scgunsGoety$mob();
+        if (this.scgunsGoety$targetScanServedFromCache || !(mob instanceof IServant)) {
             return;
         }
         if (Boolean.TRUE.equals(cir.getReturnValue())) {
             this.scgunsGoety$nextTargetScanTick = 0L;
         } else {
-            this.scgunsGoety$nextTargetScanTick = this.mob.level().getGameTime() + 10L;
+            this.scgunsGoety$nextTargetScanTick = mob.level().getGameTime() + 10L;
         }
     }
 }
