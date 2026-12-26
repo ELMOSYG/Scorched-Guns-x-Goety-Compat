@@ -76,3 +76,6 @@ Scorched Guns x Goety Compat 1.1.9 — stop Crusher hoarding bows/equipment as c
 
 
 Scorched Guns x Goety Compat 1.1.10 — generalize Crusher ingredient hoarding fix: reserve 8 free slots and cap all non-smeltable crafting ingredients (sticks, string, tripwire hooks, planks...) at one stack per item type; full-inventory StoreSmeltedGoal now deposits excess non-smeltable ingredient stacks to the bound chest (keeping one stack), in addition to excess ingots/gems/nuggets and duplicate bows.
+
+
+Scorched Guns x Goety Compat 1.1.11 — fix 1.1.10 Crusher stuck-on-chest regression: restore 4 free ingredient slots, add 1.20.1-style hasAnythingToTake check to LootOreGoal.canUse (so it yields when nothing is actually takeable), and keep one full stack of each non-smeltable ingredient in StoreSmeltedGoal (only deposit extra duplicate stacks).

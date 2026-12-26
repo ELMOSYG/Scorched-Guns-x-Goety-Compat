@@ -28,7 +28,7 @@ import com.Polarice3.Goety.common.entities.ally.illager.CrusherServant;
  * - raw smeltable ores are never deposited (they are for smelting).</p>
  */
 public class CrusherStoreSmeltedGoal<T extends CrusherServant> extends IllagerStoreChestGoal<T> {
-    private static final int MIN_FREE_SLOTS_FOR_INGREDIENTS = 8;
+    private static final int MIN_FREE_SLOTS_FOR_INGREDIENTS = 4;
 
     public CrusherStoreSmeltedGoal(T illager) {
         super(illager);
@@ -47,7 +47,10 @@ public class CrusherStoreSmeltedGoal<T extends CrusherServant> extends IllagerSt
             }
             if (!CrusherServant.canBeSmelted(itemStack, serverLevel)
                 && CrusherServant.isCraftingIngredient(itemStack, serverLevel)) {
-                return !this.isKeptStack(itemStack);
+                // Unlike smelted minerals, keep one stack of a crafting ingredient even when
+                // it is a full stack: depositing the only stack of planks/sticks/tripwire hooks
+                // would take crafting materials away from ForgeArmorGoal/ForgeWeaponGoal.
+                return !this.isKeptIngredientStack(itemStack);
             }
             return false;
         };
@@ -116,6 +119,26 @@ public class CrusherStoreSmeltedGoal<T extends CrusherServant> extends IllagerSt
             }
         }
         return false;
+    }
+
+    /** Keep the largest (earliest on ties) stack of each non-smeltable crafting ingredient. */
+    private boolean isKeptIngredientStack(ItemStack itemStack) {
+        Container inventory = this.illager.getInventory();
+        int selfIndex = indexOf(inventory, itemStack);
+        for (int i = 0; i < inventory.getContainerSize(); ++i) {
+            ItemStack other = inventory.getItem(i);
+            if (other == itemStack || !ItemStack.isSameItemSameComponents(other, itemStack)) {
+                continue;
+            }
+            if (other.getCount() > itemStack.getCount()) {
+                return false;
+            }
+            if (other.getCount() == itemStack.getCount()
+                && indexOf(inventory, other) < selfIndex) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public static boolean isSmeltedMineral(ItemStack itemStack, ServerLevel serverLevel) {

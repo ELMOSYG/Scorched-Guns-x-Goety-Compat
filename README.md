@@ -419,3 +419,32 @@ net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal
 - 已替 client mods / `E:\Server\mods\scguns_goety_compat-1.1.10.jar` / `E:\mod\dist\scguns_goety_compat-1.1.10.jar`；旧 1.1.9 备份：`E:\mod\backups\goety-crusher-general-ingredients-20261226\scguns_goety_compat-1.1.9-pre-general-ingredients-730ED0BD.jar`。
 - 远程服务器需上传重启；未实机验证；1.1.3–1.1.9 全部保留。
 - 验证：带多组木棍/线/绊线钩/木板的箱子，粉碎者每种最多拿 1 堆（不是无限拿）；背包满时多余堆叠会回存绑定箱；原矿/锭仍正常；弓最多 1 把；锻造可继续。
+
+
+## 1.1.11 紧急修复（2026-12-26 20:34）：1.1.10 后粉碎者不制作装备、一直站在箱子上
+
+玩家反馈：更新 1.1.10 后，粉碎者完全不做装备，一直站在箱子上面卡着。
+
+### 根因（1.1.10 引入）
+1. 1.1.10 把不可熔炼材料的“保留空格”从 4 提到 **8**，并把“是否可拿”的判断只放在 `LootOreGoal.chestInteract()` 的 `@Redirect(canAddItem)` 里。
+2. 1.21.1 的 `LootOreGoal.canUse()` 没有 1.20.1 的 `hasAnythingToTake(serverLevel)` 检查：
+   - 当背包只剩 4–7 个空格（不满足 8 空格）或同类材料已达上限时，`canUse()` 仍返回 true（箱子有可匹配物品、距离够）；
+   - 粉碎者走到/站在箱子上，`chestInteract` 因 guard 拒绝全部物品，什么也不拿；`tick` 调 `stop()` 后下一 tick `canUse()` 又 true → 反复走箱子；
+   - `LootOreGoal` 优先级 **6**，压住 `ForgeArmorGoal`（7）和 `ForgeWeaponGoal`（8），所以完全不做装备。
+3. 另外 1.1.10 的 StoreSmeltedGoal 对不可熔炼材料使用 `isKeptStack`（满堆叠会全部存走），可能把仅有的一整组木板/木棍/绊线钩存走，导致没材料可锻造。
+
+### 1.1.11 修法
+1. **恢复 1.20.1 的 4 空格阈值**（`MIN_FREE_SLOTS_FOR_INGREDIENTS = 4`）——4 格足够放一个成品并保留工作空间，不会把正常背包状态卡死。
+2. **补上 1.20.1 的 `hasAnythingToTake`**（`CrusherLootOreSlotGuardMixin` 在 `LootOreGoal.canUse` RETURN 处）：
+   - 用与 `chestInteract` 完全相同的 canTake 规则检查绑定箱；若没有任何可拿物品 → `canUse=false`；
+   - 不会再因为“canUse=true 但 chestInteract 一个都不拿”而站在箱子上；把优先级让给 ForgeArmor/ForgeWeapon。
+3. **`CrusherStoreSmeltedGoal`**：
+   - 不可熔炼合成材料改用 `isKeptIngredientStack`：**即使是一整组也保留一组**，只把**多余的同种堆叠**存入箱子；
+   - 不再把仅有的一组木板/木棍/绊线钩等存走；多余锭/宝石/粒与多余弓逻辑保留。
+   - 可熔炼原料不存；成品装备不存。
+
+### 构建/部署
+- 版本 1.1.11；`scguns_goety_compat-1.1.11.jar` **76,196 B**，SHA-256 **`BCF3AB0432A4A76A30E950293001C5F1C5635F28701E7CF4C1206FE6C50B00D6`**。
+- 已替 client mods / `E:\Server\mods\scguns_goety_compat-1.1.11.jar` / `E:\mod\dist\scguns_goety_compat-1.1.11.jar`；坏的 1.1.10 备份：`E:\mod\backups\goety-crusher-stuck-fix-20261226\scguns_goety_compat-1.1.10-broken-lootore-stuck-334FE050.jar`。
+- 远程服务器需上传重启；未实机验证；1.1.3–1.1.9 全部保留。
+- 验证：粉碎者不再长时间站在箱子上；背包有 4 格以上时会正常拿可拿材料、做装备/武器；木棍/线/绊线钩仍每种最多 1 组（多余回存箱）；不含仅一组材料被存走。
