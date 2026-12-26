@@ -55,3 +55,6 @@ Scorched Guns x Goety Compat 1.1.1 — performance: cache Goety Barracks/Ominous
 
 
 Scorched Guns x Goety Compat 1.1.2 — cache Ominous Pyre trainingRequirements predicate and per-mob eligibility for 20 ticks (removes per-tick RitualChecker multiblock scan + mobCanTrainTo during training), invalidated when training target/level/pos changes.
+
+
+Scorched Guns x Goety Compat 1.1.3 — cache CrusherServant recipe checks (LootOreGoal.isChestRaidable was 8.5 s/2687 ticks), cache MakeLove getFreePartner/hasVacantBed and throttle per-tick love pathfinding (work/breeding loops), and cache ModIllagerType getIllager/mobCanTrainTo for Ominous Pyre training.

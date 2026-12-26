@@ -16,6 +16,9 @@
       "FriendlyProjectileMixin",
       "SummonedPriorityTargetMixin",
       "BarracksTrainingCacheMixin",
-      "OminousPyreTrainingCacheMixin"
+      "OminousPyreTrainingCacheMixin",
+      "CrusherRecipeCacheMixin",
+      "IllagerMakeLoveCacheMixin",
+      "ModIllagerTypeTrainingCacheMixin"
     ]
 }

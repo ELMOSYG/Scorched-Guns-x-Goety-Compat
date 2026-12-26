@@ -197,3 +197,34 @@ Goety 的 `BarracksBlockEntity.getTrainedMob` 为了确认训练目标能生成�
 - `scguns_goety_compat-1.1.2.jar`，**44,764 B**，SHA-256 **`CCA019ACA7A029A65E21215AC4A88D148E20EF5D74E406168C53CFDFA9150B04`**。
 - 已替换客户端 mods、`E:\Server\mods\scguns_goety_compat-1.1.2.jar`、`E:\mod\dist\scguns_goety_compat-1.1.2.jar`；旧 1.1.1 备份 `E:\mod\backups\goety-pyre-predicate-20261225\scguns_goety_compat-1.1.1-pre-predicate-E171B121.jar`；中间 1.1.2 构建备份 `...-before-shadowfix-6B52C960.jar`。
 - 远程服务器需上传新 jar 并重启。未实机验证。
+
+
+## 1.1.3 性能修复（2026-12-26 18:25）：随从“工作 / 繁殖”循环卡顿
+
+新 profile `profile-2026-12-26_18.15.11.sparkprofile`：3 windows，2687 ticks，157.98 s，平均 58.48 ms/tick（17.10 TPS），server thread busy 157.1 s。实体 tick 占 101.3 s（64.5%），其中 `CrusherServant.tick` 13.5 s、`Neollager.tick` 9.7 s；`GoalSelector.tick` 29.9 s，其中 `WrappedGoal.canUse` 23.9 s。
+
+### 1) 粉碎者仆从 LootOreGoal.canUse —— 每 tick 重跑整套配方匹配
+- `CrusherServant$LootOreGoal.canUse` **8,480 ms** → `IllagerChestGoal.isChestRaidable` 8,476 ms；
+- 其中 `CrusherServant.isCraftingIngredient` **7,572 ms**（`Ingredient.test` / 枚举所有 crafting recipes），`canBeSmelted` **896 ms**；
+- Goety 的 `isChestRaidable` 对附近箱子每个物品格都调用这两个纯配方判断，`LootOreGoal.canUse` 又每 tick 跑，导致 1863 µs/t 的粉碎者仆从。
+- **修法**：新增 `CrusherRecipeCacheMixin`（`@Mixin(CrusherServant.class)`）+ `PerformanceCaches`：按 `ServerLevel` + 组件感知的 `ItemStack` key 缓存 `isCraftingIngredient` / `canBeSmelted`，30 秒过期（配方/数据包重载后自动重算），最多 4096 条。纯查询、行为不变。
+
+### 2) 灾厄村民仆从 MakeLove（繁殖）—— 每 tick 扫同伴 / 扫床 / 寻路
+- `MakeLove.canUse` **3,864 ms**：`getFreePartner` 2,128 ms（16 格 AABB + 排序 + 逐个 canBreed/视线），`hasVacantBed` 2,532 ms -> `getVacantBed` + `canReach`（`PathNavigation.createPath`）1,500 ms；
+- `MakeLove.tick` **3,016 ms**，主要是每 tick 再次 `getNavigation().moveTo(partner, 0.5)` 重建路径；`canContinueToUse` 880 ms 也反复调用 `hasVacantBed`。
+- 没有合适对象/床时 `canUse` 仍每 tick 重复整套扫描 → 表现为在“工作（LootOreGoal）↔ 繁殖（MakeLove）”之间反复切换、AI 卡顿。
+- **修法**：新增 `IllagerMakeLoveCacheMixin`（`@Mixin(AbstractIllagerServant.MakeLove.class)`）：
+  - `getFreePartner` 结果按 goal 实例缓存 20 ticks（含 null 结果）；
+  - `hasVacantBed` 结果缓存 10 ticks（含 false 结果，避免每 tick 的 POI + `createPath` 可达性判断）；
+  - `tick` 中 `moveTo(partner)` 仅当导航已结束或每 10 ticks 重建一次（`@Redirect`）。
+  - 繁殖逻辑/产物/工作切换均保留；取消的是重复的相同扫描和寻路；失败后最多 0.5–1 s 重试。
+
+### 3) 不祥火盆训练残留（1.1.2 之后）
+18:15 profile 中 Ominous Pyre 仍有 3,052 ms / 2687 ticks（1.14 ms/t）：`trainingRequirements` 332 ms、`mobCanTrainTo` 2,920 ms、`ModIllagerType.getIllager` 3,248 ms（`RitualChecker.checkBlocks` 多方块扫描仍在每个训练生物每次 `mobCanTrainTo` 中执行）。
+- 新增 `ModIllagerTypeTrainingCacheMixin`：按枚举常量缓存 `getIllager(level,pos,range)` 20 ticks；按 `mobCanTrainTo` 的 mob UUID 缓存结果 20 ticks。结构破坏/换目标最多 1 秒内生效。
+
+### 其它
+- 1.1.3 版本；`scguns_goety_compat-1.1.3.jar` **53,156 B**，SHA-256 **`45B213E1276D5C3EC4E594779E82C8B45AC8D0645438AA4308927BDDB6428A78`**。
+- 已替 client mods / `E:\Server\mods\scguns_goety_compat-1.1.3.jar` / `E:\mod\dist\scguns_goety_compat-1.1.3.jar`；旧 1.1.2 备份：`E:\mod\backups\goety-servant-ai-20261226\scguns_goety_compat-1.1.2-pre-servant-ai-CCA019AC.jar`。
+- 远程服务器需上传重启；未实机验证。
+- 仍存在但本次未改：`NearestAttackableTargetGoal` 2.2 s、`AvoidEntityGoal` 1.8 s、`SummonTargetGoal` 1.4 s、`IllagerStoreChestGoal` 0.86 s 等通用目标/存储 AI；本次优先处理工作/繁殖循环的两个最大热点。
