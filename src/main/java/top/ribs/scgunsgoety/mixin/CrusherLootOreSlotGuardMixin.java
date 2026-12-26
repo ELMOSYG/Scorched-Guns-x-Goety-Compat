@@ -8,7 +8,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import com.Polarice3.Goety.common.entities.ai.IllagerChestGoal;
 import com.Polarice3.Goety.common.entities.ally.illager.CrusherServant;
-import top.ribs.scgunsgoety.CrusherLootFilters;
 import top.ribs.scgunsgoety.CrusherStoreSmeltedGoal;
 
 /**
@@ -18,7 +17,9 @@ import top.ribs.scgunsgoety.CrusherStoreSmeltedGoal;
  * ingots/gems count as crafting ingredients, so after StoreSmeltedGoal frees one slot the Loot
  * goal would take the smelted minerals straight back out of the chest. 1.20.1 only takes
  * non-smeltable crafting ingredients while at least 4 inventory slots are empty; raw smeltables
- * are always allowed. This guard applies that rule in chestInteract.</p>
+ * are always allowed. This guard applies that rule (with 8 reserved slots) and also caps
+ * non-smeltable ingredient stacks so sticks/string/tripwire hooks cannot fill the whole inventory.
+ * Raw smeltables are always allowed.</p>
  */
 @Mixin(targets = "com.Polarice3.Goety.common.entities.ally.illager.CrusherServant$LootOreGoal")
 public abstract class CrusherLootOreSlotGuardMixin {
@@ -40,10 +41,12 @@ public abstract class CrusherLootOreSlotGuardMixin {
                 < CrusherStoreSmeltedGoal.minFreeSlotsForIngredients()) {
                 return false;
             }
-            // Finished equipment (bows for heavy crossbow recipes, etc.) is not stockpiled:
-            // at most one existing stack of that exact item type is allowed.
-            if (CrusherLootFilters.isFinishedEquipment(stack)
-                && inventory.countItem(stack.getItem()) > 0) {
+            // Cap non-smeltable crafting ingredients (finished equipment, sticks, string,
+            // tripwire hooks, ...) so they cannot occupy the whole inventory. Unstackable
+            // items (bows, weapons, armor) are limited to one; stackable items may be topped
+            // up to one full stack, never a second stack.
+            int have = inventory.countItem(stack.getItem());
+            if (have > 0 && (stack.getMaxStackSize() <= 1 || have >= stack.getMaxStackSize())) {
                 return false;
             }
         }

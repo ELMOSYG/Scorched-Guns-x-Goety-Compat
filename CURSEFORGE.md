@@ -73,3 +73,6 @@ Scorched Guns x Goety Compat 1.1.8 — backport 1.20.1 CrusherServant StoreSmelt
 
 
 Scorched Guns x Goety Compat 1.1.9 — stop Crusher hoarding bows/equipment as crafting ingredients (Spartan heavy crossbow recipes use minecraft:bow): cap finished-equipment ingredients at one existing item type, and deposit duplicate bows into the bound chest when full while keeping one.
+
+
+Scorched Guns x Goety Compat 1.1.10 — generalize Crusher ingredient hoarding fix: reserve 8 free slots and cap all non-smeltable crafting ingredients (sticks, string, tripwire hooks, planks...) at one stack per item type; full-inventory StoreSmeltedGoal now deposits excess non-smeltable ingredient stacks to the bound chest (keeping one stack), in addition to excess ingots/gems/nuggets and duplicate bows.

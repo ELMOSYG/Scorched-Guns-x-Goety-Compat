@@ -17,20 +17,40 @@ import com.Polarice3.Goety.common.entities.ally.illager.CrusherServant;
  * Backport of 1.20.1 Goety 2.5.62.x StoreSmeltedGoal for the 1.21.1 CrusherServant.
  *
  * <p>1.21.1 Goety has no goal that frees space when a Crusher's inventory is full of smelted
- * ingots/gems/nuggets. SmeltingGoal then cannot add its outputs (in 1.21.1 onSmelt even silently
- * drops them) and the Crusher stops working because its inventory never has a free slot for raw
- * ore. The 1.20.1 branch added StoreSmeltedGoal specifically for this; port its behavior here:
- * when the inventory has no empty slot, walk to the bound dump/regular chest and deposit all
- * smelted mineral stacks except one kept stack per item type.</p>
+ * ingots/gems/nuggets or excess crafting ingredients (sticks, string, tripwire hooks, planks...).
+ * SmeltingGoal then cannot add its outputs (in 1.21.1 onSmelt even silently drops them) and the
+ * Crusher stops working because its inventory never has a free slot for raw ore. The 1.20.1 branch
+ * added StoreSmeltedGoal specifically for this; port and extend its behavior here: when the
+ * inventory has no empty slot, walk to the bound dump/regular chest and deposit:
+ * - excess smelted mineral stacks (keep one stack per item type),
+ * - excess non-smeltable crafting ingredients (keep one stack per item type),
+ * - duplicate bows (keep the first bow),
+ * - raw smeltable ores are never deposited (they are for smelting).</p>
  */
 public class CrusherStoreSmeltedGoal<T extends CrusherServant> extends IllagerStoreChestGoal<T> {
-    private static final int MIN_FREE_SLOTS_FOR_INGREDIENTS = 4;
+    private static final int MIN_FREE_SLOTS_FOR_INGREDIENTS = 8;
 
     public CrusherStoreSmeltedGoal(T illager) {
         super(illager);
-        this.predicate = itemStack -> illager.level() instanceof ServerLevel serverLevel
-            && ((isSmeltedMineral(itemStack, serverLevel) && !this.isKeptStack(itemStack))
-                || (CrusherLootFilters.isExcessBow(itemStack) && !this.isKeptBow(itemStack)));
+        this.predicate = itemStack -> {
+            if (!(illager.level() instanceof ServerLevel serverLevel)) {
+                return false;
+            }
+            if (CrusherLootFilters.isExcessBow(itemStack)) {
+                return !this.isKeptBow(itemStack);
+            }
+            if (CrusherLootFilters.isFinishedEquipment(itemStack)) {
+                return false;
+            }
+            if (isSmeltedMineral(itemStack, serverLevel)) {
+                return !this.isKeptStack(itemStack);
+            }
+            if (!CrusherServant.canBeSmelted(itemStack, serverLevel)
+                && CrusherServant.isCraftingIngredient(itemStack, serverLevel)) {
+                return !this.isKeptStack(itemStack);
+            }
+            return false;
+        };
         this.chestPredicate = itemStack -> true;
     }
 
