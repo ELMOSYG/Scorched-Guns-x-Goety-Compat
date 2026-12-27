@@ -10,7 +10,9 @@
        "SkeletonVillagerModelMixin",
        "PillagerServantMixin",
        "MeleeGunServantArmPoseMixin",
-       "VindicatorChefGunArmPoseMixin",
+       "ZombieGunServantArmPoseMixin",
+       "ZombieVindicatorGunArmPoseMixin",
+       "PlayerZombieGunArmPoseMixin",
        "IllagerServantModelMixin",
     "HierarchicalArmorLayerMixin"
   ],

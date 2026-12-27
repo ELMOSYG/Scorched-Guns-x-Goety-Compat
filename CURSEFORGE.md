@@ -82,3 +82,6 @@ Scorched Guns x Goety Compat 1.1.11 — fix 1.1.10 Crusher stuck-on-chest regres
 
 
 Scorched Guns x Goety Compat 1.1.12 — Goety melee servants (Vindicator, Vindicator Chef, Mountaineer) can now use Scorched Guns via a separate melee_gun_servants tag; melee servants have a restricted gun whitelist (default weapon types pistol/magnum/smg/shotgun, excluding entity-blacklisted/heavy/energy/air/Osborne guns), reusing ServantGunAttackGoal and IllagerServantModel crossbow hold/charge poses.
+
+
+Scorched Guns x Goety Compat 1.1.13 — correct melee gun servant defaults: remove mountaineer_servant (ice-axe-only special weapon) and vindicator_chef_servant (does not render held weapon); default melee_gun_servants now vindicator_servant + zombie/husk/frayed/jungle_zombie/zombie_vindicator, with zombie HumanoidModel gun-hold/charge pose mixins. Restricted gun whitelist unchanged (default pistol/magnum/smg/shotgun; excludes entity-blacklisted/heavy/energy/air/Osborne).

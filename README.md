@@ -450,31 +450,40 @@ net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal
 - 验证：粉碎者不再长时间站在箱子上；背包有 4 格以上时会正常拿可拿材料、做装备/武器；木棍/线/绊线钩仍每种最多 1 组（多余回存箱）；不含仅一组材料被存走。
 
 
-## 1.1.12 新增（2026-12-27 14:36）：Goety 近战随从用枪（受限枪械白名单）
 
-玩家要求：让 Goety 近战随从也支持使用枪械，但需要限制可用枪械。
+## 1.1.13 新增（2026-12-27 14:44）：Goety 近战随从用枪（受限枪械白名单）
 
-### 可行性与默认范围
+玩家要求：让 Goety 近战随从也支持使用枪械，但需要限制可用枪械。1.1.12 初版默认开放 `mountaineer_servant` 与 `vindicator_chef_servant`；玩家指出 **mountaineer 只用登山镐（特殊武器）、vindicator_chef 不渲染武器模型**，因此 1.1.13 已把这两个从默认名单移除，改为默认**僵尸类近战仆从**（按玩家提示参考僵尸类）；同时保留标准 `vindicator_servant`。
 
-可行。现有 `ServantGunAttackGoal` 本身只要求 `PathfinderMob`，不依赖弓/弩模型；Melee 随从只需单独识别、换用合适的走位与持枪姿态，避免与近战 goal 冲突。
+### 默认开放哪些近战随从
 
-**默认开放 3 个近战随从**（新标签 `#scguns_goety_compat:melee_gun_servants`，不改动原 `gun_servants` 远程标签）：
+新实体标签 `#scguns_goety_compat:melee_gun_servants`，默认：
 
-- `goety:vindicator_servant`（卫道士随从）
-- `goety:vindicator_chef_servant`（卫道士厨师随从）
-- `goety:mountaineer_servant`（登山者随从）
+- `goety:vindicator_servant`（卫道士随从）——标准 `IllagerServantModel`，有手持物品层，沿用 1.1.12 的姿态 mixin；
+- `goety:zombie_servant`（僵尸仆从）
+- `goety:husk_servant`（尸壳仆从）
+- `goety:frayed_servant`（干瘪仆从）
+- `goety:jungle_zombie_servant`（丛林僵尸仆从）
+- `goety:zombie_vindicator`（僵尸卫道士随从）
 
-这三个类型满足：`Summoned`、Goety `canHaveWeapon()=true`、原版/Goety 有 `ItemInHandLayer`（枪能渲染）、模型继承 `IllagerServantModel`（支持我们复用的 `CROSSBOW_HOLD/CROSSBOW_CHARGE` 持枪/装填姿态），且都有 `canHaveWeapon`。数据包可向标签增减其它类型，但其它近战随从（如 `vanguard_servant` 的 `canHaveWeapon=false` 且 `VanguardRenderer` 没有手持物品层；`crusher`/`piker`/`imperial_guard` 等 `canHaveWeapon=false`；`zombie_servant` 没有 ItemInHandLayer；`maverick_servant` 使用独立 `CultistServantArmPose`）需要另做模型/姿态与换装适配，**不默认启用**。
+僵尸类这些类型都继承 `ZombieServant`（`Summoned`、`canHaveWeapon()=true`；`ZombieVindicatorServant` 继承 `AbstractZombieVindicator extends ZombieServant`），且使用 `HumanoidMobRenderer` → 自带 `ItemInHandLayer`，会渲染手里的枪；`ZombieVindicatorRenderer` 也显式添加了 `ItemInHandLayer`。原有的 `gun_servants` 远程标签不变（远程骷髅/掠夺者等不受影响）。
 
-### 给枪 / 收回
+**未默认启用**：
+- `goety:vindicator_chef_servant`：不渲染武器模型（1.1.13 移除）；
+- `goety:mountaineer_servant`：只用登山镐/冰斧特殊武器（1.1.13 移除）；
+- `goety:vanguard_servant`、`goety:piker_servant`、`goety:crusher_servant`、`goety:imperial_guard_servant`、`goety:royal_guard_servant`、`goety:blackguard_servant`、`goety:rogueguard_servant`：`canHaveWeapon=false`（有的还没有手持物品层）；
+- `goety:drowned_servant` / `goety:frozen_zombie_servant`：分别是三叉戟/雪球远程特殊目标，保留原行为；
+- 其它特殊模型/职业（`zombie_villager_servant` 等）未纳入；需要时可在数据包标签里加，但模型姿态不一定适配。
 
-与远程随从完全一样：主人**主手拿枪右键**自己的近战随从（副手别拿魔杖）；旧主手武器掉落、死亡必掉返还枪、创造不消耗。给回斧/冰斧等原近战武器就恢复原本近战 AI。没有目标时近战随从会继续空闲/工作行为（如厨师做饭）；有目标且持允许的枪时，`ServantGunAttackGoal`（priority 0）接管移动/瞄准/点射/装填/换弹，原近战 goal（priority 4）被 MOVE/LOOK 锁定；枪被换走或目标死亡后恢复。
+### 给枪 / 收回 / 行为
+
+与远程随从完全一样：主人**主手拿枪右键**自己的近战随从（副手别拿魔杖）；旧主手武器掉落、死亡必掉返还枪、创造不消耗；换回剑/斧/冰斧等原近战武器就恢复原近战 AI。没有目标时近战随从继续原空闲/工作行为；有目标且持允许的枪时 `ServantGunAttackGoal`（priority 0）接管移动/瞄准/点射/装填/换弹，原近战 goal（priority 4）被 MOVE/LOOK 锁定；目标死亡/失效或枪被换走后松开。
 
 走位沿用 `Style.BOW` 的通用弓类走位（15 格接近、停步、侧移、持续看向目标；不要求每 tick 有视线），开火/点射/换弹循环与远程随从共用；瞄准 10 tick 门槛、3–8 发短点射、BURST 用枪自己配置、打空按 `reloadTimer` 真实装填。目标锁敌、主人命令 (`Summoned.setPriorityTarget`)、受击反击、同主/同队保护、枪弹穿过友军等现有机制全部沿用。
 
 ### 枪械限制（默认只允许近距离/常规枪）
 
-**默认允许的 `Gun.WeaponType`**：`pistol`、`magnum`、`smg`、`shotgun`（共 48 把枪；例：flintlock_pistol、defender_pistol、greaser_smg、blunderbuss、boomstick、combat_shotgun、fencer_thumper、repeating_musket 等）。
+**默认允许的 `Gun.WeaponType`**：`pistol`、`magnum`、`smg`、`shotgun`（共 48 把；例：flintlock_pistol、defender_pistol、greaser_smg、blunderbuss、boomstick、combat_shotgun、fencer_thumper、repeating_musket 等）。
 
 **默认拒绝**：
 - 类型为 `rifle`、`lmg`、`sniper`、`heavy`、`flamethrower`、`shock`、`plasma`、`laser`、`special` 的枪；
@@ -497,19 +506,19 @@ net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal
 
 ### 动画 / 姿态
 
-- 新增客户端 mixin `MeleeGunServantArmPoseMixin`（VindicatorServant / MountaineerServant）与 `VindicatorChefGunArmPoseMixin`（VindicatorChefServant 自己 override 了 `getArmPose`）：持枪战斗返回 `CROSSBOW_HOLD`，装填（`isUsingItem()`）返回 `CROSSBOW_CHARGE`，空闲返回 `NEUTRAL`；三个模型都继承 `IllagerServantModel`，直接复用该模型已有的弩姿态动画。
-- `IllagerServantModelMixin` 的左手持枪镜像也覆盖近战随从（`GunPoseSupport` 现在同时识别两个标签，并用 `isSupportedGunFor` 判断当前枪是否允许）。
-- 没有为其它近战模型加姿态；直接把它们加进 `melee_gun_servants` 标签虽然可能能开枪，但手臂会按各自近战/自定义动画，不保证正确。
+- `vindicator_servant`：新增客户端 mixin `MeleeGunServantArmPoseMixin`（仅 VindicatorServant）：持枪战斗返回 `CROSSBOW_HOLD`、装填（`isUsingItem()`）返回 `CROSSBOW_CHARGE`、空闲返回 `NEUTRAL`；模型 `IllagerServantModel` 直接复用弩姿态动画；`IllagerServantModelMixin` 的左手持枪镜像也覆盖它（`GunPoseSupport` 同时识别两个标签，并用 `isSupportedGunFor` 判断当前枪是否允许）。
+- 僵尸类：`ZombieServantModel`（zombie/husk/frayed）、`VillagerServantModel`（zombie_vindicator）、`PlayerZombieModel`（jungle_zombie）会在各自 `setupAnim` 最后调用 `AnimationUtils.animateZombieArms` 覆盖手臂；新增 `ZombieGunServantArmPoseMixin`、`ZombieVindicatorGunArmPoseMixin`、`PlayerZombieGunArmPoseMixin` 在 `setupAnim` **TAIL** 调用 `GunPoseSupport.applyHumanoidGunPose`，按主手方向重新套用 `CROSSBOW_HOLD`（`isAggressive`）或 `CROSSBOW_CHARGE`（`isUsingItem`），仅对持有允许枪的 gun servant 生效；空闲/非枪保持原 zombie 手臂动作。
+- 1.1.12 的 `VindicatorChefGunArmPoseMixin` 已删除（该类型不渲染武器模型，不再默认支持）；`MeleeGunServantArmPoseMixin` 不再针对 `MountaineerServant`。
 
 ### 关键文件
 
-- `GoetyServantGuns.java`：新增 `MELEE_GUN_SERVANTS` 标签、`isGunServantType`/`isMeleeGunServant`/`isSupportedGunFor`；`isEligibleServant` 接受两标签；所有 mob 相关的 `isSupportedGun` 调用改用 `isSupportedGunFor`（包括目标锁、友伤、弹丸友军穿透、装备变化/每 tick 修复）；近战走位使用 `Style.BOW` 半径 15。
-- `GunPoseSupport.java` / 两个新客户端 mixin / `scguns_goety_compat.mixins.json`。
-- `Config.java`：两个新配置项；`assets/.../lang/*.json`：拒绝提示；`data/.../tags/entity_type/melee_gun_servants.json`。
+- `GoetyServantGuns.java`：`MELEE_GUN_SERVANTS`、`isGunServantType`/`isMeleeGunServant`/`isSupportedGunFor`；`isEligibleServant` 接受两标签；mob 相关 `isSupportedGun` 调用统一 `isSupportedGunFor`；近战走位 `Style.BOW` 半径 15。
+- `GunPoseSupport.java`：`applyHumanoidGunPose`（僵尸类姿态）；`Config.java`：两个配置项；`lang/*.json`：拒绝提示；`data/.../tags/entity_type/melee_gun_servants.json`：6 个默认 ID。
+- 新客户端 mixin：`MeleeGunServantArmPoseMixin`、`ZombieGunServantArmPoseMixin`、`ZombieVindicatorGunArmPoseMixin`、`PlayerZombieGunArmPoseMixin`。
 
 ### 构建/部署
 
-- 版本 1.1.12；`scguns_goety_compat-1.1.12.jar` **80,617 B**，SHA-256 **`0DF485AC0F7D751BD61D9DF17182A94F870F11E8B77CD15D58D041521162C4B4`**。
-- 已替 client mods / `E:\Server\mods\scguns_goety_compat-1.1.12.jar` / `E:\mod\dist\scguns_goety_compat-1.1.12.jar`；旧 1.1.11 备份：`E:\mod\backups\goety-melee-gun-servants-20261227\scguns_goety_compat-1.1.11-pre-melee-guns-BCF3AB04.jar`。
-- 远程服务器需上传 1.1.12 并重启；未实机验证。
-- 验证建议：给 `vindicator_servant` / `mountaineer_servant` / `vindicator_chef_servant` 一把 `flintlock_pistol` 或 `greaser_smg`，确认它接近/侧移、持枪姿势、点射/装填/换弹正常；给 `big_bore`（heavy/实体黑名单）或 `arc_worker`（shock）应提示拒绝；给远程骷髅步枪仍应允许；换回斧头恢复近战；左手变种持枪姿态正常。若发现具体哪个近战模型需要单独姿态/想加入默认标签，告诉我类型再补。
+- 版本 1.1.13；`scguns_goety_compat-1.1.13.jar` **82,660 B**，SHA-256 **`281952486A7CA69FEF94FC9EF301B7E05290F6EA68DC0268E36F3BDDDD5CD187`**。
+- 已替 client mods / `E:\Server\mods\scguns_goety_compat-1.1.13.jar` / `E:\mod\dist\scguns_goety_compat-1.1.13.jar`；旧 1.1.12（默认名单错误）备份：`E:\mod\backups\goety-melee-gun-servants-20261227\scguns_goety_compat-1.1.12-wrong-melee-list-0DF485AC.jar`。
+- 远程服务器需上传 1.1.13 并重启；未实机验证。
+- 验证建议：给 `zombie_servant` / `husk_servant` / `frayed_servant` / `jungle_zombie_servant` / `zombie_vindicator` 一把 `flintlock_pistol` 或 `greaser_smg`，确认其持枪瞄准/点射/装填时手臂为持弩/装填姿态（不是僵尸挠臂），左右手变种正常；给 `vindicator_servant` 同样正常；给 `big_bore`（heavy/实体黑名单）或 `arc_worker`（shock）应提示拒绝；远程骷髅步枪仍应允许；换回剑/斧恢复近战。`mountaineer_servant` / `vindicator_chef_servant` 现在默认不再接受枪。
