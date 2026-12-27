@@ -88,3 +88,6 @@ Scorched Guns x Goety Compat 1.1.13 — correct melee gun servant defaults: remo
 
 
 Scorched Guns x Goety Compat 1.1.14 — melee servant gun use is now opt-in: add melee_servant_guns_enabled (default false). With the default, tagged Goety melee servants refuse guns with a message, no gun goal/pose/target-lock is installed and existing melee gun goals are removed; ranged servants are unaffected. Set true to enable the restricted melee gun whitelist from 1.1.13.
+
+
+Scorched Guns x Goety Compat 1.1.5 (consolidated release) — consolidates all 1.1.1–1.1.14 updates: Goety servant performance optimizations and opt-in melee servant guns (melee_servant_guns_enabled default false, melee_servant_weapon_types default pistol/magnum/smg/shotgun), plus Crusher inventory/hoarding fixes. See CHANGELOG.md / CHANGELOG-en.md.

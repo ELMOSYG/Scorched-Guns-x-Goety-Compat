@@ -1,5 +1,8 @@
 # Scorched Guns × Goety Compat (`scguns_goety_compat`)
 
+
+> **当前发布版本：1.1.5**（合并此前 1.1.1–1.1.14 的全部内部更新；详见 [CHANGELOG.md](CHANGELOG.md) / [CHANGELOG-en.md](CHANGELOG-en.md)）。旧的 1.1.5–1.1.14 为内部热修构建编号，现在的 1.1.5 为合并发布版。
+
 Minecraft 1.21.1 / NeoForge 21.1.x 的 Scorched Guns 与 Goety（诡厄巫法）联动附加模组。
 
 ## 1.1.0 新增：远程仆从用枪
