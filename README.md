@@ -453,6 +453,10 @@ net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal
 
 ## 1.1.13 新增（2026-12-27 14:44）：Goety 近战随从用枪（受限枪械白名单）
 
+> **1.1.14 起默认关闭**：近战仆从用枪现在是 opt-in——`melee_servant_guns_enabled` 默认 `false`，近战仆从默认不能拿枪/用枪，远程仆从不受影响。要启用 1.1.13 节的僵尸/卫道士近战枪械，请把该配置改为 `true`；详见文末 1.1.14 节。
+
+
+
 玩家要求：让 Goety 近战随从也支持使用枪械，但需要限制可用枪械。1.1.12 初版默认开放 `mountaineer_servant` 与 `vindicator_chef_servant`；玩家指出 **mountaineer 只用登山镐（特殊武器）、vindicator_chef 不渲染武器模型**，因此 1.1.13 已把这两个从默认名单移除，改为默认**僵尸类近战仆从**（按玩家提示参考僵尸类）；同时保留标准 `vindicator_servant`。
 
 ### 默认开放哪些近战随从
@@ -522,3 +526,30 @@ net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal
 - 已替 client mods / `E:\Server\mods\scguns_goety_compat-1.1.13.jar` / `E:\mod\dist\scguns_goety_compat-1.1.13.jar`；旧 1.1.12（默认名单错误）备份：`E:\mod\backups\goety-melee-gun-servants-20261227\scguns_goety_compat-1.1.12-wrong-melee-list-0DF485AC.jar`。
 - 远程服务器需上传 1.1.13 并重启；未实机验证。
 - 验证建议：给 `zombie_servant` / `husk_servant` / `frayed_servant` / `jungle_zombie_servant` / `zombie_vindicator` 一把 `flintlock_pistol` 或 `greaser_smg`，确认其持枪瞄准/点射/装填时手臂为持弩/装填姿态（不是僵尸挠臂），左右手变种正常；给 `vindicator_servant` 同样正常；给 `big_bore`（heavy/实体黑名单）或 `arc_worker`（shock）应提示拒绝；远程骷髅步枪仍应允许；换回剑/斧恢复近战。`mountaineer_servant` / `vindicator_chef_servant` 现在默认不再接受枪。
+
+
+## 1.1.14 调整（2026-12-27 14:55）：近战仆从用枪默认关闭（opt-in）
+
+玩家要求：让近战仆从默认无法使用枪械，并把“近战仆从可用枪械”配置选项默认关闭。
+
+- 新增配置项（`config/scguns_goety_compat-common.toml`，`servant_guns` 节）：
+  ```toml
+  melee_servant_guns_enabled = false
+  ```
+  **默认 `false`**：默认情况下，所有 `#scguns_goety_compat:melee_gun_servants` 标签里的近战仆从（`vindicator_servant`、`zombie_servant`、`husk_servant`、`frayed_servant`、`jungle_zombie_servant`、`zombie_vindicator`）都不能接受或使用枪械。远程仆从（`#scguns_goety_compat:gun_servants`：骷髅/掠夺者等）**不受影响**，仍然照旧可用枪。
+  - 默认关闭时，主人拿枪右键近战仆从会被服务端拒绝并提示 `message.scguns_goety_compat.melee_guns_disabled`（“已关闭近战随从用枪（可在 scguns_goety_compat-common.toml 的 melee_servant_guns_enabled 开启）。”），不会换枪、不消耗物品；Goety 原有的剑/斧等近战换装照常。
+  - 默认关闭时 `isSupportedGunFor` 对近战随从直接返回 false：不会装枪械 goal、不会用枪械姿态（`GunPoseSupport` 也为 false）、不会触发枪械目标锁/友军弹丸穿透；即使通过命令/旧存档让近战仆从拿着枪，`onEntityTick`/`EquipmentChange` 的修复路径也会移除 `ServantGunAttackGoal` 和 scguns 通用 `GunAttackGoal`（前 40 tick 每 tick、之后每 10 tick），不会开火。换回原近战武器/空手恢复原近战 AI。
+- **启用方式（opt-in）**：把 `melee_servant_guns_enabled` 改为 `true`（可重启或 `/reload`？common config 建议重启；NeoForge 重新加载配置后 10 tick 内会重新安装 goal），再按 1.1.13 节的 `melee_servant_weapon_types` 白名单限制可用枪械（默认仍 `pistol,magnum,smg,shotgun`；排除 `heavy_weapon`、`entity_blacklisted_gun`、能量/空气/奥斯本）。启用后 1.1.13 的僵尸类姿态 mixin、远程/近战分离逻辑全部照常工作。
+- 新增/保留的配置项：
+  - `melee_servant_guns_enabled = false`（**新增，默认关**）
+  - `melee_servant_weapon_types = ["pistol", "magnum", "smg", "shotgun"]`（仅启用后生效）
+  - `melee_servants_respect_entity_gun_blacklist = true`（仅启用后生效）
+  - `servant_guns_enabled = true`（`#gun_servants` 远程仆从总开关，保持原默认）
+- 代码点：`Config.MELEE_SERVANT_GUNS_ENABLED`（默认 false）；`GoetyServantGuns.onInteractWithServant` 的 `meleeDisabled` 提示/拒绝；`isSupportedGunFor` 在 melee 分支第一道 gate 检查该配置，所有 goal/姿态/目标锁/友伤/弹丸穿透调用都经由 `isSupportedGunFor`，所以默认关闭时不会残留任何近战枪械行为；`isEligibleServant` 仍识别标签以便清理旧 goal，而不是把带枪近战仆从直接放给 scguns 通用枪手 AI。
+
+### 构建/部署
+
+- 版本 1.1.14；`scguns_goety_compat-1.1.14.jar` **83,086 B**，SHA-256 **`11EEC75787B0F986209979ADA0CDB6FDE084014ADBFE044D86D023F3E9EC5E74`**。
+- 已替 client mods / `E:\Server\mods\scguns_goety_compat-1.1.14.jar` / `E:\mod\dist\scguns_goety_compat-1.1.14.jar`；旧 1.1.13 备份：`E:\mod\backups\goety-melee-gun-opt-in-20261227\scguns_goety_compat-1.1.13-pre-opt-in-28195248.jar`。
+- 远程服务器需上传 1.1.14 并重启；未实机验证。
+- 验证建议：默认配置下拿任意枪右键僵尸/卫道士近战仆从，应拒绝并提示“已关闭近战随从用枪”，不被换装；远程骷髅仍能用枪；把 `melee_servant_guns_enabled=true` 后重启/重载，近战仆从恢复 1.1.13 的受限用枪行为；再切回 false 后旧近战枪 goal 会被移除。

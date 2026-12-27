@@ -132,18 +132,21 @@ public final class GoetyServantGuns {
 
       boolean unsupportedGun = stack.getItem() instanceof IEnergyGun || stack.getItem() instanceof IAirGun;
       boolean osborneGun = !unsupportedGun && MobGunFire.isOsborneRound(stack);
-      boolean meleeDisallowed = !unsupportedGun && !osborneGun && !isSupportedGunFor(mob, stack);
+      boolean meleeDisabled = isMeleeGunServant(mob) && !Config.MELEE_SERVANT_GUNS_ENABLED.get();
+      boolean meleeDisallowed = !unsupportedGun && !osborneGun && !meleeDisabled && !isSupportedGunFor(mob, stack);
       if (player.level().isClientSide()) {
-         if (!unsupportedGun && !osborneGun && !meleeDisallowed) {
+         if (!unsupportedGun && !osborneGun && !meleeDisabled && !meleeDisallowed) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
          }
          return;
       }
 
-      if (unsupportedGun || osborneGun || meleeDisallowed) {
+      if (unsupportedGun || osborneGun || meleeDisabled || meleeDisallowed) {
          player.displayClientMessage(
-            Component.translatable(meleeDisallowed
+            Component.translatable(meleeDisabled
+               ? "message.scguns_goety_compat.melee_guns_disabled"
+               : meleeDisallowed
                ? "message.scguns_goety_compat.melee_gun_disallowed"
                : osborneGun
                ? "message.scguns_goety_compat.osborne_round_disabled"
@@ -370,6 +373,9 @@ public final class GoetyServantGuns {
       }
       if (!isMeleeGunServant(entity)) {
          return true;
+      }
+      if (!Config.MELEE_SERVANT_GUNS_ENABLED.get()) {
+         return false;
       }
       if (stack.is(ModTags.Items.HEAVY_WEAPON)) {
          return false;

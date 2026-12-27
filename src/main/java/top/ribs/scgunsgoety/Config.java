@@ -16,6 +16,8 @@ public final class Config {
    public static final ModConfigSpec.BooleanValue ONLY_PLAYER_OWNED;
    /** Enables handing Scorched Guns guns to eligible ranged (skeletons, pillagers) and tagged melee Goety servants. */
    public static final ModConfigSpec.BooleanValue SERVANT_GUNS_ENABLED;
+   /** Opt-in: allow tagged Goety melee servants to receive/use guns. Default false. */
+   public static final ModConfigSpec.BooleanValue MELEE_SERVANT_GUNS_ENABLED;
    /** Gun weapon types that Goety melee servants may use (pistol, magnum, smg, shotgun, rifle, ...). */
    public static final ModConfigSpec.ConfigValue<List<? extends String>> MELEE_SERVANT_WEAPON_TYPES;
    /** Whether melee servants also refuse guns tagged #scguns:entity_blacklisted_gun. */
@@ -55,8 +57,17 @@ public final class Config {
                "Let the player hand a Scorched Guns gun to eligible Goety servants by right-clicking them (owner only).",
                "Ranged types are in #scguns_goety_compat:gun_servants; melee types in #scguns_goety_compat:melee_gun_servants.",
                "Bows/crossbows keep working normally; energy guns are not supported by the mob firing AI yet."
-             )
+            )
             .define("servant_guns_enabled", true);
+         MELEE_SERVANT_GUNS_ENABLED = builder
+            .comment(
+               "Allow tagged Goety MELEE servants (#scguns_goety_compat:melee_gun_servants) to receive and use guns.",
+               "Default: false. When false, right-clicking a melee servant with a gun is refused, no gun goal is installed,",
+               "existing melee gun goals are removed, and melee servants keep their normal melee behaviour.",
+               "Ranged servants (#scguns_goety_compat:gun_servants) are not affected by this option.",
+               "Set true to opt in; the melee gun whitelist below then applies."
+            )
+            .define("melee_servant_guns_enabled", false);
          MELEE_SERVANT_WEAPON_TYPES = builder
             .comment(
                "Gun weapon types (scguns Gun.WeaponType names) that Goety MELEE servants may use.",

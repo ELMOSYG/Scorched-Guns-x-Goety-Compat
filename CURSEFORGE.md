@@ -85,3 +85,6 @@ Scorched Guns x Goety Compat 1.1.12 — Goety melee servants (Vindicator, Vindic
 
 
 Scorched Guns x Goety Compat 1.1.13 — correct melee gun servant defaults: remove mountaineer_servant (ice-axe-only special weapon) and vindicator_chef_servant (does not render held weapon); default melee_gun_servants now vindicator_servant + zombie/husk/frayed/jungle_zombie/zombie_vindicator, with zombie HumanoidModel gun-hold/charge pose mixins. Restricted gun whitelist unchanged (default pistol/magnum/smg/shotgun; excludes entity-blacklisted/heavy/energy/air/Osborne).
+
+
+Scorched Guns x Goety Compat 1.1.14 — melee servant gun use is now opt-in: add melee_servant_guns_enabled (default false). With the default, tagged Goety melee servants refuse guns with a message, no gun goal/pose/target-lock is installed and existing melee gun goals are removed; ranged servants are unaffected. Set true to enable the restricted melee gun whitelist from 1.1.13.
