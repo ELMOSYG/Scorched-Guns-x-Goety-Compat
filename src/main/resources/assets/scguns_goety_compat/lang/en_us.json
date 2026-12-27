@@ -1,4 +1,5 @@
 {
   "message.scguns_goety_compat.special_gun_unsupported": "Goety servants cannot use energy or air guns yet (ballistic/ammo guns only).",
-  "message.scguns_goety_compat.osborne_round_disabled": "Osborne-slug guns are too powerful for servants and are disabled."
+  "message.scguns_goety_compat.osborne_round_disabled": "Osborne-slug guns are too powerful for servants and are disabled.",
+  "message.scguns_goety_compat.melee_gun_disallowed": "This melee servant cannot use that gun."
 }

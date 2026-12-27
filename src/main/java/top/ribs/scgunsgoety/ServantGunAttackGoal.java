@@ -104,7 +104,7 @@ public class ServantGunAttackGoal<T extends PathfinderMob> extends Goal {
    }
 
    private boolean holdingGun() {
-      return GoetyServantGuns.isSupportedGun(this.mob.getMainHandItem());
+      return GoetyServantGuns.isSupportedGunFor(this.mob, this.mob.getMainHandItem());
    }
 
    @Override

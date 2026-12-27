@@ -1,4 +1,5 @@
 {
   "message.scguns_goety_compat.special_gun_unsupported": "诡厄巫法仆从暂时无法使用能量枪或空气枪（仅支持弹道/弹匣枪）。",
-  "message.scguns_goety_compat.osborne_round_disabled": "奥斯本弹枪械对仆从过于强力，已被禁用。"
+  "message.scguns_goety_compat.osborne_round_disabled": "奥斯本弹枪械对仆从过于强力，已被禁用。",
+  "message.scguns_goety_compat.melee_gun_disallowed": "该近战随从不能使用这种枪械。"
 }

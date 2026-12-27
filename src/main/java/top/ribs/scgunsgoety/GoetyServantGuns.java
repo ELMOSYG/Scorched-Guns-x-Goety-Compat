@@ -8,6 +8,7 @@ import com.Polarice3.Goety.common.entities.ally.undead.skeleton.SunkenSkeletonSe
 import com.Polarice3.Goety.common.entities.neutral.AbstractSkeletonPillager;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -43,12 +44,15 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
    import top.ribs.scguns.config.GunnerMobSpawner;
 import top.ribs.scguns.entity.ai.GunAttackGoal;
 import top.ribs.scguns.entity.ai.MobGunFire;
+import top.ribs.scguns.init.ModTags;
 import top.ribs.scguns.interfaces.IAirGun;
 import top.ribs.scguns.interfaces.IEnergyGun;
 import top.ribs.scguns.item.GunItem;
 
 /**
- * Gives player-owned, ranged Goety servants a Scorched Guns firearm and servant-aware gun AI.
+ * Gives player-owned Goety servants (ranged types plus tagged melee types) a Scorched Guns
+ * firearm and servant-aware gun AI. Melee servants use a restricted gun whitelist (see
+ * {@link #isSupportedGunFor}); ranged servants keep the full existing support.
  *
  * <p>Goety's own {@code mobInteract} handlers only accept bows, crossbows, swords/axes and armor.
  * This class recognises a gun right-click on the owner's servant before Goety's handler runs, does
@@ -79,6 +83,13 @@ public final class GoetyServantGuns {
    /** Entity types allowed to receive a gun. Kept in sync with resources/.../gun_servants.json. */
    public static final TagKey<net.minecraft.world.entity.EntityType<?>> GUN_SERVANTS =
       TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(ScgunsGoetyCompat.MOD_ID, "gun_servants"));
+   /**
+    * Goety melee servant types allowed to receive a gun. Kept separate from the ranged
+    * {@link #GUN_SERVANTS} tag so the melee gun whitelist (and their pose support) only applies to
+    * these types. Kept in sync with resources/.../melee_gun_servants.json.
+    */
+   public static final TagKey<net.minecraft.world.entity.EntityType<?>> MELEE_GUN_SERVANTS =
+      TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(ScgunsGoetyCompat.MOD_ID, "melee_gun_servants"));
 
    private GoetyServantGuns() {
    }
@@ -121,17 +132,20 @@ public final class GoetyServantGuns {
 
       boolean unsupportedGun = stack.getItem() instanceof IEnergyGun || stack.getItem() instanceof IAirGun;
       boolean osborneGun = !unsupportedGun && MobGunFire.isOsborneRound(stack);
+      boolean meleeDisallowed = !unsupportedGun && !osborneGun && !isSupportedGunFor(mob, stack);
       if (player.level().isClientSide()) {
-         if (!unsupportedGun && !osborneGun) {
+         if (!unsupportedGun && !osborneGun && !meleeDisallowed) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
          }
          return;
       }
 
-      if (unsupportedGun || osborneGun) {
+      if (unsupportedGun || osborneGun || meleeDisallowed) {
          player.displayClientMessage(
-            Component.translatable(osborneGun
+            Component.translatable(meleeDisallowed
+               ? "message.scguns_goety_compat.melee_gun_disallowed"
+               : osborneGun
                ? "message.scguns_goety_compat.osborne_round_disabled"
                : "message.scguns_goety_compat.special_gun_unsupported"), true);
          event.setCanceled(true);
@@ -211,7 +225,7 @@ public final class GoetyServantGuns {
       // Equipment changes still call upgradeGunGoalIfNeeded immediately; the first 40 ticks are
       // checked every tick and afterwards every 10 ticks.
       boolean repairWindow = mob.tickCount < 40 || mob.tickCount % 10 == 0;
-      if (!isSupportedGun(held)) {
+      if (!isSupportedGunFor(mob, held)) {
          // Also covers an Osborne gun put in the hand by a command: remove any gun goal so the servo
          // does not keep trying to fire a disabled gun (and never leaves the scguns generic goal).
          if (repairWindow) {
@@ -245,7 +259,7 @@ public final class GoetyServantGuns {
          return;
       }
       ItemStack held = mob.getMainHandItem();
-      if (!isSupportedGun(held)) {
+      if (!isSupportedGunFor(mob, held)) {
          removeGunGoals(mob, true);
       } else {
          boolean hasOurs = false;
@@ -288,7 +302,7 @@ public final class GoetyServantGuns {
    }
 
    static void ensureServantGunGoal(PathfinderMob mob, ItemStack gunStack) {
-      if (mob.level().isClientSide() || !isSupportedGun(gunStack) || !isEligibleServant(mob)) {
+      if (mob.level().isClientSide() || !isSupportedGunFor(mob, gunStack) || !isEligibleServant(mob)) {
          return;
       }
       // Remove the previous gun goal (our old one with another gun's range, or the generic raider goal
@@ -302,7 +316,13 @@ public final class GoetyServantGuns {
       // Mirror the original Goety ranged goal for this servant type: same radius, same rhythm.
       ServantGunAttackGoal.Style style;
       float radius;
-      if (mob instanceof PillagerServant) {
+      if (isMeleeGunServant(mob)) {
+         // Melee servants have no bow/crossbow goal to mirror. Use the generic bow movement
+         // (approach to 15 blocks, strafe, keep looking) and the crossbow-hold/charge arm pose
+         // added for them; the firing/reload loop itself is shared by every gun servant.
+         style = ServantGunAttackGoal.Style.BOW;
+         radius = 15.0F;
+      } else if (mob instanceof PillagerServant) {
          style = ServantGunAttackGoal.Style.BACKAWAY_CROSSBOW;
          radius = 8.0F;
       } else if (mob instanceof SunkenSkeletonServant) {
@@ -328,6 +348,48 @@ public final class GoetyServantGuns {
          && !(stack.getItem() instanceof IEnergyGun)
          && !(stack.getItem() instanceof IAirGun)
          && !MobGunFire.isOsborneRound(stack);
+   }
+
+   static boolean isGunServantType(Entity entity) {
+      return entity != null
+         && (entity.getType().is(GUN_SERVANTS) || entity.getType().is(MELEE_GUN_SERVANTS));
+   }
+
+   static boolean isMeleeGunServant(Entity entity) {
+      return entity != null && entity.getType().is(MELEE_GUN_SERVANTS);
+   }
+
+   /**
+    * Supported gun for a particular servant. Ranged servants keep the old full support; melee
+    * servants may only use the configured standard weapon types (and not entity-blacklisted or
+    * heavy guns). The base energy/air/Osborne refusals apply to all servants.
+    */
+   static boolean isSupportedGunFor(Entity entity, ItemStack stack) {
+      if (!isSupportedGun(stack)) {
+         return false;
+      }
+      if (!isMeleeGunServant(entity)) {
+         return true;
+      }
+      if (stack.is(ModTags.Items.HEAVY_WEAPON)) {
+         return false;
+      }
+      if (Config.MELEE_SERVANTS_RESPECT_ENTITY_GUN_BLACKLIST.get()
+         && stack.is(ModTags.Items.ENTITY_BLACKLISTED_GUN)) {
+         return false;
+      }
+      if (stack.getItem() instanceof GunItem gunItem) {
+         Gun gun = gunItem.getModifiedGun(stack);
+         if (gun != null && gun.getGeneral() != null && gun.getGeneral().getWeaponType() != null) {
+            String type = gun.getGeneral().getWeaponType().name().toLowerCase(Locale.ROOT);
+            for (Object allowed : Config.MELEE_SERVANT_WEAPON_TYPES.get()) {
+               if (allowed instanceof String name && name.equalsIgnoreCase(type)) {
+                  return true;
+               }
+            }
+         }
+      }
+      return false;
    }
 
    /**
@@ -356,7 +418,7 @@ public final class GoetyServantGuns {
     * target selection picks a new target and the lock applies to that one.</p>
     */
    static boolean shouldBlockTargetChange(PathfinderMob mob, @Nullable LivingEntity newTarget) {
-      if (!isEligibleServant(mob) || !isSupportedGun(mob.getMainHandItem())
+      if (!isEligibleServant(mob) || !isSupportedGunFor(mob, mob.getMainHandItem())
          || mob.isDeadOrDying() || mob.isRemoved() || mob.level().isClientSide()) {
          return false;
       }
@@ -420,7 +482,7 @@ public final class GoetyServantGuns {
       }
       Entity attacker = event.getSource().getEntity();
       if (!(attacker instanceof PathfinderMob shooter) || !isEligibleServant(shooter)
-         || !isSupportedGun(shooter.getMainHandItem())) {
+         || !isSupportedGunFor(shooter, shooter.getMainHandItem())) {
          return;
       }
       Player owner = getPlayerOwner(shooter);
@@ -535,7 +597,7 @@ public final class GoetyServantGuns {
       if (shooter == null || target == null || !(target instanceof LivingEntity living)) {
          return false;
       }
-      if (!(shooter instanceof PathfinderMob mob) || !isEligibleServant(mob) || !isSupportedGun(mob.getMainHandItem())) {
+      if (!(shooter instanceof PathfinderMob mob) || !isEligibleServant(mob) || !isSupportedGunFor(mob, mob.getMainHandItem())) {
          return false;
       }
       return isProtectedTarget(mob, living);
@@ -543,7 +605,7 @@ public final class GoetyServantGuns {
 
    static boolean isEligibleServant(Entity entity) {
       if (!(entity instanceof PathfinderMob mob) || !(mob instanceof Summoned)
-         || !mob.getType().is(GUN_SERVANTS)) {
+         || !isGunServantType(mob)) {
          return false;
       }
       if (mob instanceof IServant servant && !servant.canHaveWeapon()) {

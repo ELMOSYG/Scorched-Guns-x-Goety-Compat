@@ -79,3 +79,6 @@ Scorched Guns x Goety Compat 1.1.10 — generalize Crusher ingredient hoarding f
 
 
 Scorched Guns x Goety Compat 1.1.11 — fix 1.1.10 Crusher stuck-on-chest regression: restore 4 free ingredient slots, add 1.20.1-style hasAnythingToTake check to LootOreGoal.canUse (so it yields when nothing is actually takeable), and keep one full stack of each non-smeltable ingredient in StoreSmeltedGoal (only deposit extra duplicate stacks).
+
+
+Scorched Guns x Goety Compat 1.1.12 — Goety melee servants (Vindicator, Vindicator Chef, Mountaineer) can now use Scorched Guns via a separate melee_gun_servants tag; melee servants have a restricted gun whitelist (default weapon types pistol/magnum/smg/shotgun, excluding entity-blacklisted/heavy/energy/air/Osborne guns), reusing ServantGunAttackGoal and IllagerServantModel crossbow hold/charge poses.

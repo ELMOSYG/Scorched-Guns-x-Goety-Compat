@@ -1,5 +1,6 @@
 package top.ribs.scgunsgoety;
 
+import java.util.List;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -13,8 +14,12 @@ public final class Config {
    public static final ModConfigSpec.DoubleValue POWERFUL_SERVANT_BULLET_RESISTANCE;
    /** If true, only servants whose Goety true owner is a player are affected. */
    public static final ModConfigSpec.BooleanValue ONLY_PLAYER_OWNED;
-   /** Enables handing Scorched Guns guns to eligible ranged Goety servants (skeletons, pillagers, drowned, frozen zombies). */
+   /** Enables handing Scorched Guns guns to eligible ranged (skeletons, pillagers) and tagged melee Goety servants. */
    public static final ModConfigSpec.BooleanValue SERVANT_GUNS_ENABLED;
+   /** Gun weapon types that Goety melee servants may use (pistol, magnum, smg, shotgun, rifle, ...). */
+   public static final ModConfigSpec.ConfigValue<List<? extends String>> MELEE_SERVANT_WEAPON_TYPES;
+   /** Whether melee servants also refuse guns tagged #scguns:entity_blacklisted_gun. */
+   public static final ModConfigSpec.BooleanValue MELEE_SERVANTS_RESPECT_ENTITY_GUN_BLACKLIST;
    /** Prevents a gun-armed servant from damaging its owner or other entities owned by that same player. */
    public static final ModConfigSpec.BooleanValue PROTECT_OWNER_AND_ALLIES;
 
@@ -45,14 +50,32 @@ public final class Config {
          .define("only_player_owned", true);
       builder.pop();
       builder.push("servant_guns");
-      SERVANT_GUNS_ENABLED = builder
-         .comment(
-            "Let the player hand a Scorched Guns gun to eligible Goety ranged servants by right-clicking them (owner only).",
-            "Eligible types are listed in the entity type tag #scguns_goety_compat:gun_servants.",
-            "Bows/crossbows keep working normally; energy guns are not supported by the mob firing AI yet."
-         )
-         .define("servant_guns_enabled", true);
-      PROTECT_OWNER_AND_ALLIES = builder
+         SERVANT_GUNS_ENABLED = builder
+            .comment(
+               "Let the player hand a Scorched Guns gun to eligible Goety servants by right-clicking them (owner only).",
+               "Ranged types are in #scguns_goety_compat:gun_servants; melee types in #scguns_goety_compat:melee_gun_servants.",
+               "Bows/crossbows keep working normally; energy guns are not supported by the mob firing AI yet."
+             )
+            .define("servant_guns_enabled", true);
+         MELEE_SERVANT_WEAPON_TYPES = builder
+            .comment(
+               "Gun weapon types (scguns Gun.WeaponType names) that Goety MELEE servants may use.",
+               "Melee servant types are listed in #scguns_goety_compat:melee_gun_servants.",
+               "Default: pistol, magnum, smg, shotgun. Add e.g. \"rifle\" if you want melee servants to use rifles too.",
+               "Excluded by default: lmg, sniper, heavy, flamethrower, shock, plasma, laser, special.",
+               "Energy/air guns and Osborne guns remain refused for every servant."
+            )
+            .defineList("melee_servant_weapon_types",
+               List.of("pistol", "magnum", "smg", "shotgun"),
+               o -> o instanceof String);
+         MELEE_SERVANTS_RESPECT_ENTITY_GUN_BLACKLIST = builder
+            .comment(
+               "If true, melee servants also refuse guns in the #scguns:entity_blacklisted_gun item tag.",
+               "Those guns are already marked as not meant for entities (e.g. explosives/heavy special weapons).",
+               "Default true."
+            )
+            .define("melee_servants_respect_entity_gun_blacklist", true);
+         PROTECT_OWNER_AND_ALLIES = builder
          .comment(
             "Cancel friendly-fire damage between a player, that player's pets/servants, and the player's Goety servants (both directions).",
             "Also prevents owner/ally damage from setting ServantHurtByTargetGoal to the owner/ally and locking the servant's AI.",

@@ -26,7 +26,7 @@ Minecraft 1.21.1 / NeoForge 21.1.x 的 Scorched Guns 与 Goety（诡厄巫法）
 
 `goety:skeleton_servant`、`goety:stray_servant`、`goety:rattled_servant`、`goety:mossy_skeleton_servant`、`goety:wither_skeleton_servant`、`goety:sunken_skeleton_servant`、`goety:skeleton_pillager`、`goety:pillager_servant`
 
-用数据包改这个标签即可增减。`rogueguard`/`imperial_guard` 没放进去（Goety `canHaveWeapon=false` 且渲染器没有手持物品层）；`vanguard`（近战）、`drowned`/`frozen_zombie`（三叉戟/雪球专属目标）未默认启用，避免改掉它们的原行为。Drowned/Frozen 即使加到标签里也会按普通骷髅的弓行为走，不建议。
+用数据包改这个标签即可增减。`rogueguard`/`imperial_guard` 没放进去（Goety `canHaveWeapon=false` 且渲染器没有手持物品层）；`vanguard`（近战）、`drowned`/`frozen_zombie`（三叉戟/雪球专属目标）未默认启用，避免改掉它们的原行为。Drowned/Frozen 即使加到标签里也会按普通骷髅的弓行为走，不建议。1.1.12 起另有独立的 `#scguns_goety_compat:melee_gun_servants` 近战随从标签与受限枪械白名单，见文末 1.1.12 节（不会把近战随从混进本节的远程标签）。
 
 ### 保留的走位行为（按 Goety 3.2.3 原 goal 复刻）
 
@@ -448,3 +448,68 @@ net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal
 - 已替 client mods / `E:\Server\mods\scguns_goety_compat-1.1.11.jar` / `E:\mod\dist\scguns_goety_compat-1.1.11.jar`；坏的 1.1.10 备份：`E:\mod\backups\goety-crusher-stuck-fix-20261226\scguns_goety_compat-1.1.10-broken-lootore-stuck-334FE050.jar`。
 - 远程服务器需上传重启；未实机验证；1.1.3–1.1.9 全部保留。
 - 验证：粉碎者不再长时间站在箱子上；背包有 4 格以上时会正常拿可拿材料、做装备/武器；木棍/线/绊线钩仍每种最多 1 组（多余回存箱）；不含仅一组材料被存走。
+
+
+## 1.1.12 新增（2026-12-27 14:36）：Goety 近战随从用枪（受限枪械白名单）
+
+玩家要求：让 Goety 近战随从也支持使用枪械，但需要限制可用枪械。
+
+### 可行性与默认范围
+
+可行。现有 `ServantGunAttackGoal` 本身只要求 `PathfinderMob`，不依赖弓/弩模型；Melee 随从只需单独识别、换用合适的走位与持枪姿态，避免与近战 goal 冲突。
+
+**默认开放 3 个近战随从**（新标签 `#scguns_goety_compat:melee_gun_servants`，不改动原 `gun_servants` 远程标签）：
+
+- `goety:vindicator_servant`（卫道士随从）
+- `goety:vindicator_chef_servant`（卫道士厨师随从）
+- `goety:mountaineer_servant`（登山者随从）
+
+这三个类型满足：`Summoned`、Goety `canHaveWeapon()=true`、原版/Goety 有 `ItemInHandLayer`（枪能渲染）、模型继承 `IllagerServantModel`（支持我们复用的 `CROSSBOW_HOLD/CROSSBOW_CHARGE` 持枪/装填姿态），且都有 `canHaveWeapon`。数据包可向标签增减其它类型，但其它近战随从（如 `vanguard_servant` 的 `canHaveWeapon=false` 且 `VanguardRenderer` 没有手持物品层；`crusher`/`piker`/`imperial_guard` 等 `canHaveWeapon=false`；`zombie_servant` 没有 ItemInHandLayer；`maverick_servant` 使用独立 `CultistServantArmPose`）需要另做模型/姿态与换装适配，**不默认启用**。
+
+### 给枪 / 收回
+
+与远程随从完全一样：主人**主手拿枪右键**自己的近战随从（副手别拿魔杖）；旧主手武器掉落、死亡必掉返还枪、创造不消耗。给回斧/冰斧等原近战武器就恢复原本近战 AI。没有目标时近战随从会继续空闲/工作行为（如厨师做饭）；有目标且持允许的枪时，`ServantGunAttackGoal`（priority 0）接管移动/瞄准/点射/装填/换弹，原近战 goal（priority 4）被 MOVE/LOOK 锁定；枪被换走或目标死亡后恢复。
+
+走位沿用 `Style.BOW` 的通用弓类走位（15 格接近、停步、侧移、持续看向目标；不要求每 tick 有视线），开火/点射/换弹循环与远程随从共用；瞄准 10 tick 门槛、3–8 发短点射、BURST 用枪自己配置、打空按 `reloadTimer` 真实装填。目标锁敌、主人命令 (`Summoned.setPriorityTarget`)、受击反击、同主/同队保护、枪弹穿过友军等现有机制全部沿用。
+
+### 枪械限制（默认只允许近距离/常规枪）
+
+**默认允许的 `Gun.WeaponType`**：`pistol`、`magnum`、`smg`、`shotgun`（共 48 把枪；例：flintlock_pistol、defender_pistol、greaser_smg、blunderbuss、boomstick、combat_shotgun、fencer_thumper、repeating_musket 等）。
+
+**默认拒绝**：
+- 类型为 `rifle`、`lmg`、`sniper`、`heavy`、`flamethrower`、`shock`、`plasma`、`laser`、`special` 的枪；
+- `#scguns:heavy_weapon` 标签里的枪（即使类型在允许表里也拒绝）；
+- `#scguns:entity_blacklisted_gun` 标签里的枪（`melee_servants_respect_entity_gun_blacklist=true`，例：super_shotgun、inquisitor、umax_pistol、red_raydar、locust、bazooka 类等）；
+- 对**所有**随从原本就拒绝的：能量枪 (`IEnergyGun`)、空气枪 (`IAirGun`)、奥斯本弹枪 (`MobGunFire.isOsborneRound`)。
+- 远程随从（骨架/掠夺者等）**不受**这份近战白名单影响，仍按旧规则使用所有非能量/空气/奥斯本枪。
+
+**配置**：`config/scguns_goety_compat-common.toml` 的 `servant_guns` 节新增：
+
+```toml
+	# Gun weapon types ... that Goety MELEE servants may use.
+	# Default: pistol, magnum, smg, shotgun. Add e.g. "rifle" if you want melee servants to use rifles too.
+	melee_servant_weapon_types = ["pistol", "magnum", "smg", "shotgun"]
+	# If true, melee servants also refuse guns in #scguns:entity_blacklisted_gun.
+	melee_servants_respect_entity_gun_blacklist = true
+```
+
+把 `"rifle"` 加进列表后允许数从 48 变为 71（仍然排除 `entity_blacklisted_gun` / `heavy_weapon` 以及上表其它类型）；想放开 `lmg`/`sniper` 等也可自行加（不建议）。被拒绝的枪右键时服务端提示 `message.scguns_goety_compat.melee_gun_disallowed`（中文“该近战随从不能使用这种枪械。”），不会换枪/不消耗物品。
+
+### 动画 / 姿态
+
+- 新增客户端 mixin `MeleeGunServantArmPoseMixin`（VindicatorServant / MountaineerServant）与 `VindicatorChefGunArmPoseMixin`（VindicatorChefServant 自己 override 了 `getArmPose`）：持枪战斗返回 `CROSSBOW_HOLD`，装填（`isUsingItem()`）返回 `CROSSBOW_CHARGE`，空闲返回 `NEUTRAL`；三个模型都继承 `IllagerServantModel`，直接复用该模型已有的弩姿态动画。
+- `IllagerServantModelMixin` 的左手持枪镜像也覆盖近战随从（`GunPoseSupport` 现在同时识别两个标签，并用 `isSupportedGunFor` 判断当前枪是否允许）。
+- 没有为其它近战模型加姿态；直接把它们加进 `melee_gun_servants` 标签虽然可能能开枪，但手臂会按各自近战/自定义动画，不保证正确。
+
+### 关键文件
+
+- `GoetyServantGuns.java`：新增 `MELEE_GUN_SERVANTS` 标签、`isGunServantType`/`isMeleeGunServant`/`isSupportedGunFor`；`isEligibleServant` 接受两标签；所有 mob 相关的 `isSupportedGun` 调用改用 `isSupportedGunFor`（包括目标锁、友伤、弹丸友军穿透、装备变化/每 tick 修复）；近战走位使用 `Style.BOW` 半径 15。
+- `GunPoseSupport.java` / 两个新客户端 mixin / `scguns_goety_compat.mixins.json`。
+- `Config.java`：两个新配置项；`assets/.../lang/*.json`：拒绝提示；`data/.../tags/entity_type/melee_gun_servants.json`。
+
+### 构建/部署
+
+- 版本 1.1.12；`scguns_goety_compat-1.1.12.jar` **80,617 B**，SHA-256 **`0DF485AC0F7D751BD61D9DF17182A94F870F11E8B77CD15D58D041521162C4B4`**。
+- 已替 client mods / `E:\Server\mods\scguns_goety_compat-1.1.12.jar` / `E:\mod\dist\scguns_goety_compat-1.1.12.jar`；旧 1.1.11 备份：`E:\mod\backups\goety-melee-gun-servants-20261227\scguns_goety_compat-1.1.11-pre-melee-guns-BCF3AB04.jar`。
+- 远程服务器需上传 1.1.12 并重启；未实机验证。
+- 验证建议：给 `vindicator_servant` / `mountaineer_servant` / `vindicator_chef_servant` 一把 `flintlock_pistol` 或 `greaser_smg`，确认它接近/侧移、持枪姿势、点射/装填/换弹正常；给 `big_bore`（heavy/实体黑名单）或 `arc_worker`（shock）应提示拒绝；给远程骷髅步枪仍应允许；换回斧头恢复近战；左手变种持枪姿态正常。若发现具体哪个近战模型需要单独姿态/想加入默认标签，告诉我类型再补。
