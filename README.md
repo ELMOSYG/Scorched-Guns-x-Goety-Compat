@@ -1,5 +1,8 @@
 # Scorched Guns × Goety Compat (`scguns_goety_compat`)
 
+> **当前实际客户端路径（2026-12-30 起）**：`D:\MCJAVA\.minecraft\versions\个人游玩客户端`。旧文档中的 `D:\MCJAVA\.minecraft\versions\1.21.1-NeoForge_21.1.265` 是旧实例/测试副本；以后客户端部署以“个人游玩客户端”为准。
+
+
 
 > **当前发布版本：1.1.5**（合并此前 1.1.1–1.1.14 的全部内部更新；详见 [CHANGELOG.md](CHANGELOG.md) / [CHANGELOG-en.md](CHANGELOG-en.md)）。旧的 1.1.5–1.1.14 为内部热修构建编号，现在的 1.1.5 为合并发布版。
 
