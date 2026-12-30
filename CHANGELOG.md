@@ -32,4 +32,6 @@
 
 - 修复 Goety 法杖在副手时与 Better Combat 主手武器冲突导致的攻击停顿：Better Combat 把没有攻击段的空武器属性当作可双持副手武器，交替到法杖时没有可执行攻击而停顿；新增可选 Better Combat 兼容 mixin，把没有攻击段的武器属性排除出双持判定。法杖仍在黑名单中，不触发 Better Combat 攻击，也不影响副手施法。
 
+- 修复 Goety 双手锤类/镰刀（以及原版 Better Combat 双手武器）与 Better Combat 的副手可见性兼容问题：Better Combat 会在主手为 two_handed 武器时把 getItemBySlot 的副手结果隐藏为 EMPTY，导致 Goety 的 player.getOffhandItem().isEmpty() 永远为 true——副手为空才加的 +25% 双手攻速实际变成无条件生效，副手 Dark Staff 的加成也看不到；新增可选 mixin 让这些 Goety 双手武器通过 getOffhandItem 返回真实副手，恢复“仅副手为空才加速”和副手物品检查。
+
 配置位置：config/scguns_goety_compat-common.toml，servant_guns 节。

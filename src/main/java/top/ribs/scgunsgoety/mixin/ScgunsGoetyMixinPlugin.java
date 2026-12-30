@@ -34,6 +34,9 @@ public class ScgunsGoetyMixinPlugin implements IMixinConfigPlugin {
       if (mixinClassName.endsWith(".BetterCombatEmptyWeaponDualWieldMixin")) {
          return this.betterCombatLoaded;
       }
+      if (mixinClassName.endsWith(".GoetyTwoHandedOffhandVisibilityMixin")) {
+         return this.goetyLoaded && this.betterCombatLoaded;
+      }
       if (!this.goetyLoaded) {
          return false;
       }

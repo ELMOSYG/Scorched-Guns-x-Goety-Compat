@@ -35,6 +35,7 @@
         "CrusherStoreSmeltedGoalMixin",
         "CrusherSmeltingOverflowMixin",
         "CrusherLootOreSlotGuardMixin",
-        "BetterCombatEmptyWeaponDualWieldMixin"
+        "BetterCombatEmptyWeaponDualWieldMixin",
+        "GoetyTwoHandedOffhandVisibilityMixin"
       ]
 }
