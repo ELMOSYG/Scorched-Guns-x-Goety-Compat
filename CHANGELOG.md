@@ -30,4 +30,6 @@
 - **粉碎者材料囤积**：弓/成品装备同类最多留 1 份；不可熔炼合成材料每种最多 1 堆，并保留 4 格以上空位，避免背包被材料塞满。
 - **稳定性**：修复目标限流 mixin 访问继承字段导致的 1.1.6 启动崩溃；补齐 Sable 可选 API 审计脚本，并修复电击线圈在未安装 Sable 时的崩溃（scguns 1.2.6）。
 
+- 修复 Goety 法杖在副手时与 Better Combat 主手武器冲突导致的攻击停顿：Better Combat 把没有攻击段的空武器属性当作可双持副手武器，交替到法杖时没有可执行攻击而停顿；新增可选 Better Combat 兼容 mixin，把没有攻击段的武器属性排除出双持判定。法杖仍在黑名单中，不触发 Better Combat 攻击，也不影响副手施法。
+
 配置位置：config/scguns_goety_compat-common.toml，servant_guns 节。

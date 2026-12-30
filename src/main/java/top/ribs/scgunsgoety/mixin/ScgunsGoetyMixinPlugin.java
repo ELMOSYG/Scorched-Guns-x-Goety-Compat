@@ -8,15 +8,20 @@ import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
-/** Goety-targeting client mixins must not be applied when Goety is absent (it is an optional dependency). */
+/**
+ * Optional-mod mixins must not be applied when their target mod is absent. Goety is optional for
+ * everything else; the Better Combat empty-attributes dual-wield fix is gated on Better Combat.
+ */
 public class ScgunsGoetyMixinPlugin implements IMixinConfigPlugin {
    private boolean goetyLoaded;
    private boolean geckolibLoaded;
+   private boolean betterCombatLoaded;
 
    @Override
    public void onLoad(String mixinPackage) {
       this.goetyLoaded = LoadingModList.get().getModFileById("goety") != null;
       this.geckolibLoaded = LoadingModList.get().getModFileById("geckolib") != null;
+      this.betterCombatLoaded = LoadingModList.get().getModFileById("bettercombat") != null;
    }
 
    @Override
@@ -26,6 +31,9 @@ public class ScgunsGoetyMixinPlugin implements IMixinConfigPlugin {
 
    @Override
    public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+      if (mixinClassName.endsWith(".BetterCombatEmptyWeaponDualWieldMixin")) {
+         return this.betterCombatLoaded;
+      }
       if (!this.goetyLoaded) {
          return false;
       }

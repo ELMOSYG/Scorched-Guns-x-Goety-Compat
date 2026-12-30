@@ -19,7 +19,7 @@ neoForge {
 dependencies {
     // Compile-only: neither mod's classes are bundled into the addon jar. Goety-referencing code is
     // only loaded when Goety is present (see ScgunsGoetyCompat), so the addon still loads without it.
-    compileOnly files('libs/scguns-1.2.3.jar', 'libs/goety-3.2.3.jar', 'libs/geckolib-neoforge-1.21.1-4.9.6.jar')
+    compileOnly files('libs/scguns-1.2.3.jar', 'libs/goety-3.2.3.jar', 'libs/geckolib-neoforge-1.21.1-4.9.6.jar', 'libs/bettercombat-neoforge-2.4.0+1.21.1.jar')
 }
 
 tasks.withType(ProcessResources).configureEach {

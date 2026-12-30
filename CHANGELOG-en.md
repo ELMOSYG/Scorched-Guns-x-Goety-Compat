@@ -30,4 +30,6 @@ This release consolidates all updates from 1.1.1-1.1.14 (performance work, melee
 - **Crusher hoarding**: bows/finished equipment are capped at one per type; non-smeltable ingredients are capped at one stack per type with at least 4 free slots reserved, preventing ingredient hoarding from filling the inventory.
 - **Stability**: fixed the 1.1.6 startup crash from accessing an inherited target-goal field in a mixin; added optional-API audit coverage and fixed the ShockCoil no-Sable crash (scguns 1.2.6).
 
+- Fixed the attack pause when a Goety staff is held in the offhand alongside a Better Combat main-hand weapon: Better Combat treated the attack-less empty staff attributes as a dual-wieldable offhand weapon, alternating to the staff where no attack could run. A new optional Better Combat mixin excludes attributes without attacks from dual-wield detection. Staves stay blacklisted from Better Combat attacks and offhand casting still sees the staff.
+
 Configuration: config/scguns_goety_compat-common.toml, section servant_guns.

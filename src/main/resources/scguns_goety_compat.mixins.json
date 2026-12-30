@@ -32,8 +32,9 @@
       "ServantAvoidGoalThrottleMixin",
       "TargetGoalMobAccessor",
       "MobGoalSelectorAccessor",
-      "CrusherStoreSmeltedGoalMixin",
-      "CrusherSmeltingOverflowMixin",
-      "CrusherLootOreSlotGuardMixin"
-    ]
+        "CrusherStoreSmeltedGoalMixin",
+        "CrusherSmeltingOverflowMixin",
+        "CrusherLootOreSlotGuardMixin",
+        "BetterCombatEmptyWeaponDualWieldMixin"
+      ]
 }

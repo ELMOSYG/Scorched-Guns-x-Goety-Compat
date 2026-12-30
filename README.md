@@ -556,3 +556,15 @@ net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal
 - 已替 client mods / `E:\Server\mods\scguns_goety_compat-1.1.14.jar` / `E:\mod\dist\scguns_goety_compat-1.1.14.jar`；旧 1.1.13 备份：`E:\mod\backups\goety-melee-gun-opt-in-20261227\scguns_goety_compat-1.1.13-pre-opt-in-28195248.jar`。
 - 远程服务器需上传 1.1.14 并重启；未实机验证。
 - 验证建议：默认配置下拿任意枪右键僵尸/卫道士近战仆从，应拒绝并提示“已关闭近战随从用枪”，不被换装；远程骷髅仍能用枪；把 `melee_servant_guns_enabled=true` 后重启/重载，近战仆从恢复 1.1.13 的受限用枪行为；再切回 false 后旧近战枪 goal 会被移除。
+
+
+### 1.1.5 补充修复（2026-12-30）：Goety 法杖在副手时攻击停顿
+
+玩家反馈：Goety 法杖放在副手时进行攻击会停顿一段时间，怀疑是“禁用法杖攻击的数据包”导致。
+
+- **根因**：`bettercombat_goety_staves_blacklist` 数据包用 `{ "attributes": {} }` 覆盖了 12 个 Goety 法杖的 weapon_attributes，使它们没有 attacks；但 Better Combat 2.4.0 的 `PlayerAttackHelper.isDualWielding(WeaponAttributes, WeaponAttributes)` 只判断两边 attributes 非 null 且非 two_handed，**没有检查 attacks**。于是当主手是 Better Combat 武器、副手是法杖时，Better Combat 误判为双持：`shouldAttackWithOffHand` 每两次攻击交替到副手法杖；`getCurrentAttack` 看到法杖 attacks == null 返回 null，下一次攻击无法执行 → 表现为停顿/卡刀。
+- **修法**：在 scguns_goety_compat 新增可选 Better Combat 兼容 mixin `BetterCombatEmptyWeaponDualWieldMixin`（`@Mixin(PlayerAttackHelper.class)`），在 `isDualWielding(WeaponAttributes, WeaponAttributes)` HEAD 检查：任意一边 attributes 的 attacks 为 null 或长度 0 → 返回 false，不视为可双持武器。`shouldAttackWithOffHand`、`poseForPlayer`、双持攻速、服务端攻击等所有双持判断都走这个两参数方法，全部修复。
+- **为什么不用 two_handed: true 数据包方案**：Better Combat 的 `PlayerEntityMixin.getItemBySlot` 会把 two_handed 的副手物品隐藏为 EMPTY（`getEquippedStack`/`getItemBySlot` 被拦），导致 Goety 看不到副手法杖，破坏副手施法/持杖。因此数据包保持 `{ "attributes": {} }` 不变，只修正双持误判。
+- **可选依赖**：`bettercombat-neoforge-2.4.0+1.21.1.jar` 只加入 `libs/` 作 compileOnly，不打包；`ScgunsGoetyMixinPlugin` 检查 `bettercombat` mod 是否加载，未安装 Better Combat 时不应用该 mixin。缺 Better Combat 的客户端/服务器不会因此崩溃。
+- **验证**：`gradlew build --offline` 成功；jar 内含 `BetterCombatEmptyWeaponDualWieldMixin` 且 mixin 配置已注册；jar 未打包任何 `net/bettercombat` 类；`neoforge.mods.toml` version 仍 1.1.5。未实机挥杖验证。
+- **部署**：版本保持 1.1.5；新 `scguns_goety_compat-1.1.5.jar` **84,300 B**，SHA-256 **`DECF4D0A84EB187C3F05275DF163DA57F4A75563C5CF247753D0DFF7E2B866CD`**；旧 1.1.5 构建（0DA8A3C3）备份于 `E:\mod\backups\goety-staff-offhand-pause-20261230\scguns_goety_compat-1.1.5-pre-offhand-fix-0DA8A3C3.jar`；已替 client/E:\Server\mods/dist；远程服务器需上传重启。

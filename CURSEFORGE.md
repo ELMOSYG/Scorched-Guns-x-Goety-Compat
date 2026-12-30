@@ -91,3 +91,6 @@ Scorched Guns x Goety Compat 1.1.14 — melee servant gun use is now opt-in: add
 
 
 Scorched Guns x Goety Compat 1.1.5 (consolidated release) — consolidates all 1.1.1–1.1.14 updates: Goety servant performance optimizations and opt-in melee servant guns (melee_servant_guns_enabled default false, melee_servant_weapon_types default pistol/magnum/smg/shotgun), plus Crusher inventory/hoarding fixes. See CHANGELOG.md / CHANGELOG-en.md.
+
+
+Scorched Guns x Goety Compat 1.1.5 (supplement, 2026-12-30) — fixed Goety staff offhand attack pause: Better Combat 2.4.0 counted the attack-less empty weapon attributes from our staff blacklist datapack as a dual-wield offhand weapon and alternated attacks into it. New optional BetterCombatEmptyWeaponDualWieldMixin makes isDualWielding ignore attributes without attacks; staves stay non-Better-Combat weapons and offhand casting still sees them (no two_handed workaround, which Better Combat would hide from getItemBySlot).
