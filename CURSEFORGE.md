@@ -94,6 +94,3 @@ Scorched Guns x Goety Compat 1.1.5 (consolidated release) — consolidates all 1
 
 
 Scorched Guns x Goety Compat 1.1.5 (supplement, 2026-12-30) — fixed Goety staff offhand attack pause: Better Combat 2.4.0 counted the attack-less empty weapon attributes from our staff blacklist datapack as a dual-wield offhand weapon and alternated attacks into it. New optional BetterCombatEmptyWeaponDualWieldMixin makes isDualWielding ignore attributes without attacks; staves stay non-Better-Combat weapons and offhand casting still sees them (no two_handed workaround, which Better Combat would hide from getItemBySlot).
-
-
-Scorched Guns x Goety Compat 1.1.5 (supplement 2, 2026-12-30) — fixed Better Combat offhand hiding breaking Goety two-handed hammer/scythe logic: add GoetyTwoHandedOffhandVisibilityMixin so getOffhandItem returns the real offhand for Goety HammerItem/DarkScytheItem/BladeOfEnderItem when Better Combat marks them two_handed. Restores the +25% two-handed attack speed bonus only when the offhand is truly empty and offhand Dark Staff checks; Better Combat dual-wield logic stays off for two_handed main hand.

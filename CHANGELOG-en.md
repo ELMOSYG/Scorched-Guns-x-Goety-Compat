@@ -32,6 +32,4 @@ This release consolidates all updates from 1.1.1-1.1.14 (performance work, melee
 
 - Fixed the attack pause when a Goety staff is held in the offhand alongside a Better Combat main-hand weapon: Better Combat treated the attack-less empty staff attributes as a dual-wieldable offhand weapon, alternating to the staff where no attack could run. A new optional Better Combat mixin excludes attributes without attacks from dual-wield detection. Staves stay blacklisted from Better Combat attacks and offhand casting still sees the staff.
 
-- Fixed a Better Combat offhand-visibility compatibility bug for Goety's two-handed hammers/scythes (and Blade of Ender): while the main hand is a two_handed Better Combat weapon, Better Combat hides the offhand from getItemBySlot as EMPTY. Goety's player.getOffhandItem().isEmpty() check therefore always returned true: the +25% two-handed attack speed bonus applied even with an occupied offhand, and offhand Dark Staff checks never saw the staff. A new optional mixin makes getOffhandItem return the real offhand for these Goety two-handed weapons, restoring the empty-offhand-only speed bonus and offhand item checks.
-
 Configuration: config/scguns_goety_compat-common.toml, section servant_guns.
