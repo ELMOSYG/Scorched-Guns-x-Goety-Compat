@@ -19,7 +19,7 @@
 - **远程随从不受影响**：#scguns_goety_compat:gun_servants 的骷髅、掠夺者等仍按原规则使用枪械；servant_guns_enabled 保持默认 true。
 - 将该配置改成 true 后，启用 #scguns_goety_compat:melee_gun_servants 默认名单（vindicator_servant、zombie_servant、husk_servant、frayed_servant、jungle_zombie_servant、zombie_vindicator）的受限用枪：
   - 可配置允许的枪械类型 **melee_servant_weapon_types**，默认 ["pistol", "magnum", "smg", "shotgun"]；
-  - 默认排除 heavy_weapon 标签、entity_blacklisted_gun 标签里的枪（melee_servants_respect_entity_gun_blacklist = true），以及能量枪、空气枪和奥斯本弹枪；
+  - 默认排除 heavy_weapon 标签里的枪，以及能量枪、空气枪和奥斯本弹枪；#scguns:entity_blacklisted_gun 只限制自然生成的枪手敌人，不限制 Goety 随从、女仆等玩家给予的随从（旧的 melee_servants_respect_entity_gun_blacklist 配置已移除）。
   - 想要步枪等其它类型，在 melee_servant_weapon_types 里加 "rifle" 等即可；狙击、轻机枪、重武器、火焰、电击、等离子、激光、特殊类型默认不允许；
   - 开启后近战随从复用点射/装填/换弹逻辑与 15 格走位；僵尸类模型有持枪瞄准/装填姿态（Vindicator 也有）。
 - mountaineer_servant（只用登山镐特殊武器）和 vindicator_chef_servant（不渲染持握武器模型）**未默认支持**；其它 canHaveWeapon=false 或特殊模型近战仆从也未纳入。
@@ -33,4 +33,6 @@
 - 修复 Goety 法杖在副手时与 Better Combat 主手武器冲突导致的攻击停顿：Better Combat 把没有攻击段的空武器属性当作可双持副手武器，交替到法杖时没有可执行攻击而停顿；新增可选 Better Combat 兼容 mixin，把没有攻击段的武器属性排除出双持判定。法杖仍在黑名单中，不触发 Better Combat 攻击，也不影响副手施法。
 
 配置位置：config/scguns_goety_compat-common.toml，servant_guns 节。
-- 生物持枪黑名单 #scguns:entity_blacklisted_gun 现在对所有 Goety 持枪随从生效（远程与近战；melee_servants_respect_entity_gun_blacklist 仍控制开关，默认 true）。该标签已加入 Gyrojet 火箭手枪（scguns:gyrojet_pistol），防止随从使用它误伤。
+
+### 说明（2026-12-31）
+- #scguns:entity_blacklisted_gun 只用于限制自然生成的枪手敌人；Goety 随从和女仆等玩家给予的随从不受该标签限制。旧的 melee_servants_respect_entity_gun_blacklist 配置已移除（旧配置文件中残留的键会被忽略）。

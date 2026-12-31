@@ -19,7 +19,7 @@ This release consolidates all updates from 1.1.1-1.1.14 (performance work, melee
 - **Ranged servants are unaffected**: skeletons, pillagers and other #scguns_goety_compat:gun_servants types keep their existing gun support (servant_guns_enabled remains true by default).
 - Set the option to true to enable restricted guns for #scguns_goety_compat:melee_gun_servants: by default vindicator_servant, zombie_servant, husk_servant, frayed_servant, jungle_zombie_servant, zombie_vindicator.
   - Allowed gun types are configured by **melee_servant_weapon_types**, default ["pistol", "magnum", "smg", "shotgun"].
-  - Heavy tagged guns and entity_blacklisted_gun tagged guns are excluded (melee_servants_respect_entity_gun_blacklist = true), as are energy, air and Osborne guns.
+  - Heavy tagged guns, energy guns, air guns and Osborne guns are excluded by default. The #scguns:entity_blacklisted_gun tag restricts naturally spawned gunner enemies only; Goety servants, maids and other player-given followers are not restricted by it (the old melee_servants_respect_entity_gun_blacklist option was removed).
   - Add "rifle" (or other types) to melee_servant_weapon_types to allow them; sniper, lmg, heavy, flamethrower, shock, plasma, laser and special types are excluded by default.
   - When enabled, melee servants reuse the burst/reload loop with 15-block bow-style movement; zombie-type models get gun hold/charge poses (Vindicator does too).
 - mountaineer_servant (uses only its mountaineer pickaxe special weapon) and vindicator_chef_servant (does not render a held weapon model) are **not** supported by default; other canHaveWeapon=false or custom-model melee servants are not included either.
@@ -33,4 +33,6 @@ This release consolidates all updates from 1.1.1-1.1.14 (performance work, melee
 - Fixed the attack pause when a Goety staff is held in the offhand alongside a Better Combat main-hand weapon: Better Combat treated the attack-less empty staff attributes as a dual-wieldable offhand weapon, alternating to the staff where no attack could run. A new optional Better Combat mixin excludes attributes without attacks from dual-wield detection. Staves stay blacklisted from Better Combat attacks and offhand casting still sees the staff.
 
 Configuration: config/scguns_goety_compat-common.toml, section servant_guns.
-- The #scguns:entity_blacklisted_gun mob gun blacklist now applies to all gun-using Goety servants (ranged and melee; melee_servants_respect_entity_gun_blacklist still controls it, default true). Gyrojet rocket pistol (scguns:gyrojet_pistol) is now in that tag so servants no longer use it and cause friendly fire.
+
+### Clarification (2026-12-31)
+- #scguns:entity_blacklisted_gun restricts naturally spawned gunner enemies only. Goety servants and maids are given guns by the player and are not restricted by this tag. The old melee_servants_respect_entity_gun_blacklist option was removed (a leftover key in an old config file is ignored).

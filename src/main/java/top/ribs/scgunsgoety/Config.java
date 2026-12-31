@@ -20,8 +20,6 @@ public final class Config {
    public static final ModConfigSpec.BooleanValue MELEE_SERVANT_GUNS_ENABLED;
    /** Gun weapon types that Goety melee servants may use (pistol, magnum, smg, shotgun, rifle, ...). */
    public static final ModConfigSpec.ConfigValue<List<? extends String>> MELEE_SERVANT_WEAPON_TYPES;
-   /** Whether melee servants also refuse guns tagged #scguns:entity_blacklisted_gun. */
-   public static final ModConfigSpec.BooleanValue MELEE_SERVANTS_RESPECT_ENTITY_GUN_BLACKLIST;
    /** Prevents a gun-armed servant from damaging its owner or other entities owned by that same player. */
    public static final ModConfigSpec.BooleanValue PROTECT_OWNER_AND_ALLIES;
 
@@ -79,14 +77,6 @@ public final class Config {
             .defineList("melee_servant_weapon_types",
                List.of("pistol", "magnum", "smg", "shotgun"),
                o -> o instanceof String);
-         MELEE_SERVANTS_RESPECT_ENTITY_GUN_BLACKLIST = builder
-            .comment(
-               "If true, all gun-using Goety servants (ranged and melee) refuse guns in the #scguns:entity_blacklisted_gun item tag.",
-               "Those guns are already marked as not meant for entities (e.g. explosives/heavy special weapons, gyrojet_pistol).",
-               "The key keeps its old melee_ name for config compatibility; set false to ignore the entity gun blacklist for servants.",
-               "Default true."
-            )
-            .define("melee_servants_respect_entity_gun_blacklist", true);
          PROTECT_OWNER_AND_ALLIES = builder
          .comment(
             "Cancel friendly-fire damage between a player, that player's pets/servants, and the player's Goety servants (both directions).",

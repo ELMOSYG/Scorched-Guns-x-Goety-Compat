@@ -364,17 +364,13 @@ public final class GoetyServantGuns {
 
    /**
     * Supported gun for a particular servant. Ranged servants keep the old full support; melee
-    * servants may only use the configured standard weapon types (and not entity-blacklisted or
-    * heavy guns). The base energy/air/Osborne refusals apply to all servants.
+    * servants may only use the configured standard weapon types (and not heavy guns). The base
+    * energy/air/Osborne refusals apply to all servants. The #scguns:entity_blacklisted_gun tag is
+    * for naturally spawned gunner enemies only and deliberately does NOT apply to Goety servants:
+    * these guns are given by the player, just like maid guns.
     */
    static boolean isSupportedGunFor(Entity entity, ItemStack stack) {
       if (!isSupportedGun(stack)) {
-         return false;
-      }
-      // The #scguns:entity_blacklisted_gun tag is the mob gun blacklist: it now applies to every
-      // gun-using servant, not only the melee roster (the config key keeps its historical name).
-      if (Config.MELEE_SERVANTS_RESPECT_ENTITY_GUN_BLACKLIST.get()
-         && stack.is(ModTags.Items.ENTITY_BLACKLISTED_GUN)) {
          return false;
       }
       if (!isMeleeGunServant(entity)) {
