@@ -33,3 +33,4 @@ This release consolidates all updates from 1.1.1-1.1.14 (performance work, melee
 - Fixed the attack pause when a Goety staff is held in the offhand alongside a Better Combat main-hand weapon: Better Combat treated the attack-less empty staff attributes as a dual-wieldable offhand weapon, alternating to the staff where no attack could run. A new optional Better Combat mixin excludes attributes without attacks from dual-wield detection. Staves stay blacklisted from Better Combat attacks and offhand casting still sees the staff.
 
 Configuration: config/scguns_goety_compat-common.toml, section servant_guns.
+- The #scguns:entity_blacklisted_gun mob gun blacklist now applies to all gun-using Goety servants (ranged and melee; melee_servants_respect_entity_gun_blacklist still controls it, default true). Gyrojet rocket pistol (scguns:gyrojet_pistol) is now in that tag so servants no longer use it and cause friendly fire.

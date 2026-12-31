@@ -81,8 +81,9 @@ public final class Config {
                o -> o instanceof String);
          MELEE_SERVANTS_RESPECT_ENTITY_GUN_BLACKLIST = builder
             .comment(
-               "If true, melee servants also refuse guns in the #scguns:entity_blacklisted_gun item tag.",
-               "Those guns are already marked as not meant for entities (e.g. explosives/heavy special weapons).",
+               "If true, all gun-using Goety servants (ranged and melee) refuse guns in the #scguns:entity_blacklisted_gun item tag.",
+               "Those guns are already marked as not meant for entities (e.g. explosives/heavy special weapons, gyrojet_pistol).",
+               "The key keeps its old melee_ name for config compatibility; set false to ignore the entity gun blacklist for servants.",
                "Default true."
             )
             .define("melee_servants_respect_entity_gun_blacklist", true);

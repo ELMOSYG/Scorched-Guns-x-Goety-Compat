@@ -33,3 +33,4 @@
 - 修复 Goety 法杖在副手时与 Better Combat 主手武器冲突导致的攻击停顿：Better Combat 把没有攻击段的空武器属性当作可双持副手武器，交替到法杖时没有可执行攻击而停顿；新增可选 Better Combat 兼容 mixin，把没有攻击段的武器属性排除出双持判定。法杖仍在黑名单中，不触发 Better Combat 攻击，也不影响副手施法。
 
 配置位置：config/scguns_goety_compat-common.toml，servant_guns 节。
+- 生物持枪黑名单 #scguns:entity_blacklisted_gun 现在对所有 Goety 持枪随从生效（远程与近战；melee_servants_respect_entity_gun_blacklist 仍控制开关，默认 true）。该标签已加入 Gyrojet 火箭手枪（scguns:gyrojet_pistol），防止随从使用它误伤。

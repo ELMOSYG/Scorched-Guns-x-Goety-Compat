@@ -498,9 +498,9 @@ net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal
 **默认拒绝**：
 - 类型为 `rifle`、`lmg`、`sniper`、`heavy`、`flamethrower`、`shock`、`plasma`、`laser`、`special` 的枪；
 - `#scguns:heavy_weapon` 标签里的枪（即使类型在允许表里也拒绝）；
-- `#scguns:entity_blacklisted_gun` 标签里的枪（`melee_servants_respect_entity_gun_blacklist=true`，例：super_shotgun、inquisitor、umax_pistol、red_raydar、locust、bazooka 类等）；
+- `#scguns:entity_blacklisted_gun` 标签里的枪（`melee_servants_respect_entity_gun_blacklist=true`，现在对远程与近战持枪随从都生效；例：super_shotgun、inquisitor、umax_pistol、red_raydar、locust、bazooka 类等，以及新加入的 gyrojet_pistol）；
 - 对**所有**随从原本就拒绝的：能量枪 (`IEnergyGun`)、空气枪 (`IAirGun`)、奥斯本弹枪 (`MobGunFire.isOsborneRound`)。
-- 远程随从（骨架/掠夺者等）**不受**这份近战白名单影响，仍按旧规则使用所有非能量/空气/奥斯本枪。
+- 远程随从（骷髅、掠夺者等）**不受**近战白名单/类型限制，但仍拒绝能量枪、空气枪、奥斯本弹枪，以及 config=true 时的 `#scguns:entity_blacklisted_gun` 标签枪械。
 
 **配置**：`config/scguns_goety_compat-common.toml` 的 `servant_guns` 节新增：
 
@@ -508,7 +508,7 @@ net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal
 	# Gun weapon types ... that Goety MELEE servants may use.
 	# Default: pistol, magnum, smg, shotgun. Add e.g. "rifle" if you want melee servants to use rifles too.
 	melee_servant_weapon_types = ["pistol", "magnum", "smg", "shotgun"]
-	# If true, melee servants also refuse guns in #scguns:entity_blacklisted_gun.
+	# If true, all gun-using servants (ranged and melee) refuse guns in #scguns:entity_blacklisted_gun.
 	melee_servants_respect_entity_gun_blacklist = true
 ```
 
@@ -549,7 +549,7 @@ net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal
 - 新增/保留的配置项：
   - `melee_servant_guns_enabled = false`（**新增，默认关**）
   - `melee_servant_weapon_types = ["pistol", "magnum", "smg", "shotgun"]`（仅启用后生效）
-  - `melee_servants_respect_entity_gun_blacklist = true`（仅启用后生效）
+  - `melee_servants_respect_entity_gun_blacklist = true`（对所有持枪随从生效；默认 true；键名保留旧 melee_ 名）
   - `servant_guns_enabled = true`（`#gun_servants` 远程仆从总开关，保持原默认）
 - 代码点：`Config.MELEE_SERVANT_GUNS_ENABLED`（默认 false）；`GoetyServantGuns.onInteractWithServant` 的 `meleeDisabled` 提示/拒绝；`isSupportedGunFor` 在 melee 分支第一道 gate 检查该配置，所有 goal/姿态/目标锁/友伤/弹丸穿透调用都经由 `isSupportedGunFor`，所以默认关闭时不会残留任何近战枪械行为；`isEligibleServant` 仍识别标签以便清理旧 goal，而不是把带枪近战仆从直接放给 scguns 通用枪手 AI。
 
@@ -571,3 +571,10 @@ net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal
 - **可选依赖**：`bettercombat-neoforge-2.4.0+1.21.1.jar` 只加入 `libs/` 作 compileOnly，不打包；`ScgunsGoetyMixinPlugin` 检查 `bettercombat` mod 是否加载，未安装 Better Combat 时不应用该 mixin。缺 Better Combat 的客户端/服务器不会因此崩溃。
 - **验证**：`gradlew build --offline` 成功；jar 内含 `BetterCombatEmptyWeaponDualWieldMixin` 且 mixin 配置已注册；jar 未打包任何 `net/bettercombat` 类；`neoforge.mods.toml` version 仍 1.1.5。未实机挥杖验证。
 - **部署**：版本保持 1.1.5；新 `scguns_goety_compat-1.1.5.jar` **84,300 B**，SHA-256 **`DECF4D0A84EB187C3F05275DF163DA57F4A75563C5CF247753D0DFF7E2B866CD`**；旧 1.1.5 构建（0DA8A3C3）备份于 `E:\mod\backups\goety-staff-offhand-pause-20261230\scguns_goety_compat-1.1.5-pre-offhand-fix-0DA8A3C3.jar`；已替 client/E:\Server\mods/dist；远程服务器需上传重启。
+
+
+### 1.1.5 补充修复（2026-12-31）：生物持枪黑名单覆盖所有持枪随从 / 加入 Gyrojet 火箭手枪
+
+- `#scguns:entity_blacklisted_gun` 现在由 `GoetyServantGuns.isSupportedGunFor` 对所有持枪随从（远程与近战）生效，不再只限近战；`melee_servants_respect_entity_gun_blacklist` 仍是开关（默认 true；键名保留历史名称）。设为 false 时忽略该标签（能量枪/空气枪/奥斯本弹枪仍始终拒绝）。
+- scguns 1.2.10 已把 Gyrojet 火箭手枪（`scguns:gyrojet_pistol`）加入该标签，且枪械进度枪手（TieredWeaponConfig）会过滤黑名单标签内的枪，因此远程/近战随从与普通枪手都不会再拿到 Gyrojet，避免它的微型火箭爆炸造成误伤。
+- compat 1.1.5 jar 重建，新 SHA-256 见 HANDOFF；版本仍 1.1.5。

@@ -94,3 +94,5 @@ Scorched Guns x Goety Compat 1.1.5 (consolidated release) — consolidates all 1
 
 
 Scorched Guns x Goety Compat 1.1.5 (supplement, 2026-12-30) — fixed Goety staff offhand attack pause: Better Combat 2.4.0 counted the attack-less empty weapon attributes from our staff blacklist datapack as a dual-wield offhand weapon and alternated attacks into it. New optional BetterCombatEmptyWeaponDualWieldMixin makes isDualWielding ignore attributes without attacks; staves stay non-Better-Combat weapons and offhand casting still sees them (no two_handed workaround, which Better Combat would hide from getItemBySlot).
+
+Scorched Guns x Goety Compat 1.1.5 (supplement 3, 2026-12-31): the #scguns:entity_blacklisted_gun mob gun blacklist now applies to all gun-using Goety servants (ranged and melee, controlled by melee_servants_respect_entity_gun_blacklist, default true). Gyrojet pistol was added to that blacklist together with scguns 1.2.10 so servants no longer use it and cause friendly fire.

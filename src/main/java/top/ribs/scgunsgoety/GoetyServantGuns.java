@@ -371,6 +371,12 @@ public final class GoetyServantGuns {
       if (!isSupportedGun(stack)) {
          return false;
       }
+      // The #scguns:entity_blacklisted_gun tag is the mob gun blacklist: it now applies to every
+      // gun-using servant, not only the melee roster (the config key keeps its historical name).
+      if (Config.MELEE_SERVANTS_RESPECT_ENTITY_GUN_BLACKLIST.get()
+         && stack.is(ModTags.Items.ENTITY_BLACKLISTED_GUN)) {
+         return false;
+      }
       if (!isMeleeGunServant(entity)) {
          return true;
       }
@@ -378,10 +384,6 @@ public final class GoetyServantGuns {
          return false;
       }
       if (stack.is(ModTags.Items.HEAVY_WEAPON)) {
-         return false;
-      }
-      if (Config.MELEE_SERVANTS_RESPECT_ENTITY_GUN_BLACKLIST.get()
-         && stack.is(ModTags.Items.ENTITY_BLACKLISTED_GUN)) {
          return false;
       }
       if (stack.getItem() instanceof GunItem gunItem) {
